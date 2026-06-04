@@ -1,0 +1,67 @@
+installation:
+  version: 6.7.1
+  installDate: 2026-04-14T21:29:34.121Z
+  lastUpdated: 2026-05-18T22:56:09.066Z
+modules:
+  - name: core
+    version: 6.7.1
+    installDate: 2026-04-14T21:29:33.890Z
+    lastUpdated: 2026-05-18T22:56:09.047Z
+    source: built-in
+    npmPackage: null
+    repoUrl: null
+  - name: bmm
+    version: 6.7.1
+    installDate: 2026-05-18T22:56:03.161Z
+    lastUpdated: 2026-05-18T22:56:09.049Z
+    source: built-in
+    npmPackage: null
+    repoUrl: null
+  - name: tea
+    version: v1.18.0
+    installDate: 2026-05-18T22:56:05.316Z
+    lastUpdated: 2026-05-18T22:56:09.053Z
+    source: external
+    npmPackage: bmad-method-test-architecture-enterprise
+    repoUrl: https://github.com/bmad-code-org/bmad-method-test-architecture-enterprise
+    channel: stable
+    sha: 34a242c1379a1fdb4b812b4dc94f52df764341bb
+  - name: bmb
+    version: v1.8.1
+    installDate: 2026-05-18T22:56:05.659Z
+    lastUpdated: 2026-05-18T22:56:09.057Z
+    source: external
+    npmPackage: bmad-builder
+    repoUrl: https://github.com/bmad-code-org/bmad-builder
+    channel: stable
+    sha: 3410d952eafe621f31fcdf4dd5efb2b06690a306
+  - name: automator
+    version: main
+    installDate: 2026-05-18T22:56:05.991Z
+    lastUpdated: 2026-05-18T22:56:09.060Z
+    source: external
+    npmPackage: bmad-story-automator
+    repoUrl: https://github.com/bmad-code-org/bmad-automator
+    channel: next
+    sha: 95fa9f94ed0e54a1394351ffac79614d3ffe1787
+  - name: cis
+    version: v0.2.1
+    installDate: 2026-05-18T22:56:06.095Z
+    lastUpdated: 2026-05-18T22:56:09.063Z
+    source: external
+    npmPackage: bmad-creative-intelligence-suite
+    repoUrl: https://github.com/bmad-code-org/bmad-module-creative-intelligence-suite
+    channel: stable
+    sha: 07a8dd03d196a762f21c241d985293fe5b0f90e7
+  - name: wds
+    version: v0.3.3
+    installDate: 2026-05-18T22:56:08.020Z
+    lastUpdated: 2026-05-18T22:56:09.066Z
+    source: external
+    npmPackage: bmad-wds
+    repoUrl: https://github.com/bmad-code-org/bmad-method-wds-expansion
+    channel: stable
+    sha: 3a4eb926aa871ca673e30bdd3e08645da201762a
+ides:
+  - claude-code
+  - codex

@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CifraUP Color Themes</title>
+  <style>
+    body { margin: 0; font-family: "Segoe UI", system-ui, sans-serif; background: #eef3f1; color: #17211e; }
+    header { padding: 32px 40px 20px; }
+    h1 { margin: 0 0 8px; }
+    p { margin: 0; color: #5e706a; max-width: 920px; }
+    main { display: grid; grid-template-columns: repeat(2, minmax(320px, 1fr)); gap: 24px; padding: 24px 32px 40px; }
+    .theme { border-radius: 24px; overflow: hidden; border: 1px solid #d8e2dd; box-shadow: 0 16px 48px rgba(17,34,29,.08); }
+    .theme .head { padding: 18px 20px; border-bottom: 1px solid rgba(0,0,0,.08); }
+    .theme h2 { margin: 0 0 6px; font-size: 22px; }
+    .theme .sub { margin: 0; font-size: 14px; opacity: .72; }
+    .surface { padding: 20px; }
+    .palette { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 18px; }
+    .swatch { border-radius: 14px; padding: 12px; min-height: 88px; display: flex; flex-direction: column; justify-content: flex-end; font-size: 12px; font-weight: 600; }
+    .ui { border-radius: 18px; overflow: hidden; border: 1px solid rgba(0,0,0,.08); }
+    .topbar { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; border-bottom: 1px solid rgba(0,0,0,.08); }
+    .pill { border-radius: 999px; padding: 6px 10px; font-size: 12px; font-weight: 700; }
+    .body { display: grid; grid-template-columns: 1.3fr .7fr; min-height: 240px; }
+    .mainpane, .sidepane { padding: 16px; }
+    .sidepane { border-left: 1px solid rgba(0,0,0,.08); }
+    .label { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; opacity: .7; margin-bottom: 10px; }
+    .sheet { border-radius: 14px; padding: 16px; font-family: "IBM Plex Mono", monospace; line-height: 1.75; white-space: pre-wrap; font-size: 13px; }
+    .stack { display: grid; gap: 10px; }
+    .mini { border-radius: 14px; padding: 12px; font-size: 13px; }
+    .light { background: #ffffff; color: #17211e; }
+    .light .head { background: #f8fbfa; }
+    .light .surface { background: linear-gradient(180deg, #f8fbfa 0%, #eef4f2 100%); }
+    .light .ui, .light .sheet, .light .mini { background: #ffffff; }
+    .light .pill { background: #e8f5f2; color: #206b61; }
+    .dark { background: #101918; color: #edf5f2; border-color: #233532; }
+    .dark .head { background: #13211f; border-color: #233532; }
+    .dark .surface { background: linear-gradient(180deg, #0f1817 0%, #152221 100%); }
+    .dark .ui, .dark .sheet, .dark .mini { background: #162422; color: #edf5f2; border-color: #2b403c; }
+    .dark .topbar, .dark .sidepane { border-color: #2b403c; }
+    .dark .pill { background: #173935; color: #9dded4; }
+    @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>CifraUP: Visualizador de Temas</h1>
+    <p>Comparacao entre o tema claro padrao e o tema escuro opcional, com o acento teal/verde-agua e os estados semanticos definidos para o produto.</p>
+  </header>
+  <main>
+    <section class="theme light">
+      <div class="head">
+        <h2>Tema Claro</h2>
+        <p class="sub">Padrao do produto. Mais convidativo, direto e legivel.</p>
+      </div>
+      <div class="surface">
+        <div class="palette">
+          <div class="swatch" style="background:#f8fbfa;">Base<br>#f8fbfa</div>
+          <div class="swatch" style="background:#2c9a89;color:#fff;">Primario<br>#2c9a89</div>
+          <div class="swatch" style="background:#4ea772;color:#fff;">Sucesso<br>#4ea772</div>
+          <div class="swatch" style="background:#c79c36;color:#fff;">Aviso<br>#c79c36</div>
+          <div class="swatch" style="background:#c95f53;color:#fff;">Erro<br>#c95f53</div>
+        </div>
+        <div class="ui">
+          <div class="topbar"><strong>CifraUP</strong><span class="pill">Cifra pronta</span></div>
+          <div class="body">
+            <div class="mainpane">
+              <div class="label">Cifra Editavel</div>
+              <div class="sheet">G               D
+Nao e sobre ter
+Em              C
+Todas as pessoas do mundo pra si</div>
+            </div>
+            <div class="sidepane">
+              <div class="label">Apoio</div>
+              <div class="stack">
+                <div class="mini">Confianca: media, revisao recomendada</div>
+                <div class="mini">Tab Sugestiva: disponivel apenas no refrão</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="theme dark">
+      <div class="head">
+        <h2>Tema Escuro</h2>
+        <p class="sub">Opcional. Mantem foco e baixa fadiga para uso prolongado.</p>
+      </div>
+      <div class="surface">
+        <div class="palette">
+          <div class="swatch" style="background:#101918;color:#edf5f2;">Base<br>#101918</div>
+          <div class="swatch" style="background:#2c9a89;color:#fff;">Primario<br>#2c9a89</div>
+          <div class="swatch" style="background:#4ea772;color:#fff;">Sucesso<br>#4ea772</div>
+          <div class="swatch" style="background:#c79c36;color:#fff;">Aviso<br>#c79c36</div>
+          <div class="swatch" style="background:#c95f53;color:#fff;">Erro<br>#c95f53</div>
+        </div>
+        <div class="ui">
+          <div class="topbar"><strong>CifraUP</strong><span class="pill">Dark mode</span></div>
+          <div class="body">
+            <div class="mainpane">
+              <div class="label">Cifra Editavel</div>
+              <div class="sheet">Dm             Bb
+Se a noite parece longa
+F              C
+Voce ainda pode continuar</div>
+            </div>
+            <div class="sidepane">
+              <div class="label">Apoio</div>
+              <div class="stack">
+                <div class="mini">Confianca: alta no verso, media no refrao</div>
+                <div class="mini">Tab Sugestiva: indisponivel nesta versao</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

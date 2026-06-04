@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CifraUP UX Design Directions</title>
+  <style>
+    :root {
+      --bg: #f4f7f6;
+      --panel: #ffffff;
+      --panel-2: #eef4f2;
+      --text: #18211e;
+      --muted: #60716b;
+      --line: #d9e4df;
+      --accent: #2c9a89;
+      --accent-2: #246f87;
+      --success: #4ea772;
+      --warn: #c79c36;
+      --danger: #c95f53;
+      --radius: 18px;
+      --shadow: 0 14px 40px rgba(17, 34, 29, 0.08);
+      --mono: "IBM Plex Mono", "Cascadia Code", monospace;
+      --sans: "Segoe UI", "Inter", system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: linear-gradient(180deg, #f8fbfa 0%, #edf3f1 100%);
+      color: var(--text);
+    }
+    header {
+      padding: 40px 48px 24px;
+      border-bottom: 1px solid var(--line);
+      position: sticky;
+      top: 0;
+      backdrop-filter: blur(14px);
+      background: rgba(248, 251, 250, 0.86);
+      z-index: 2;
+    }
+    header h1 {
+      margin: 0 0 8px;
+      font-size: 30px;
+      letter-spacing: -0.03em;
+    }
+    header p {
+      margin: 0;
+      max-width: 900px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+    .legend {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 18px;
+    }
+    .chip {
+      padding: 8px 12px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: rgba(255,255,255,0.8);
+      color: var(--muted);
+      font-size: 13px;
+    }
+    main {
+      padding: 28px 28px 56px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(320px, 1fr));
+      gap: 24px;
+    }
+    .direction {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+    .direction .meta {
+      padding: 18px 22px;
+      border-bottom: 1px solid var(--line);
+      background: linear-gradient(180deg, #ffffff 0%, #f7fbfa 100%);
+    }
+    .direction h2 {
+      margin: 0 0 6px;
+      font-size: 21px;
+      letter-spacing: -0.02em;
+    }
+    .direction .sub {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.4;
+    }
+    .canvas {
+      padding: 18px;
+      background: #f7faf9;
+    }
+    .frame {
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      overflow: hidden;
+      background: #fff;
+      min-height: 430px;
+      display: flex;
+      flex-direction: column;
+    }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--line);
+      background: rgba(255,255,255,0.94);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+    }
+    .brand-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 6px rgba(44,154,137,0.16);
+    }
+    .pill {
+      border-radius: 999px;
+      padding: 6px 10px;
+      font-size: 12px;
+      background: #edf7f5;
+      color: #1d6d62;
+      border: 1px solid #cfe8e2;
+    }
+    .layout-3col {
+      display: grid;
+      grid-template-columns: 220px 1fr 220px;
+      min-height: 372px;
+    }
+    .layout-stack {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      padding: 16px;
+    }
+    .layout-2col {
+      display: grid;
+      grid-template-columns: 1.15fr .85fr;
+      min-height: 372px;
+    }
+    .pane, .card {
+      border-right: 1px solid var(--line);
+      padding: 16px;
+    }
+    .pane:last-child { border-right: 0; }
+    .title {
+      font-size: 13px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 12px;
+    }
+    .urlbox, .mini, .stat, .list-item, .tabbox {
+      border: 1px solid var(--line);
+      background: #fbfdfc;
+      border-radius: 14px;
+    }
+    .urlbox {
+      padding: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .urlbox .url {
+      color: var(--muted);
+      font-size: 13px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .btn {
+      background: var(--accent);
+      color: #fff;
+      border: 0;
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: 13px;
+    }
+    .chord-sheet {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: #fff;
+      padding: 18px;
+      font-family: var(--mono);
+      line-height: 1.75;
+      font-size: 13px;
+      white-space: pre-wrap;
+      min-height: 250px;
+    }
+    .section-tag {
+      display: inline-block;
+      margin-bottom: 10px;
+      padding: 4px 8px;
+      font-family: var(--sans);
+      font-size: 11px;
+      font-weight: 700;
+      background: #e9f4f1;
+      color: #296d62;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+    }
+    .stack {
+      display: grid;
+      gap: 12px;
+    }
+    .mini, .stat, .list-item, .tabbox {
+      padding: 12px;
+    }
+    .label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .strong {
+      font-size: 15px;
+      font-weight: 700;
+    }
+    .muted {
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .list-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .warning { color: var(--warn); }
+    .good { color: var(--success); }
+    .danger { color: var(--danger); }
+    .dark {
+      background: #101918;
+      color: #ebf3f0;
+    }
+    .dark .frame { background: #13201e; border-color: #243432; }
+    .dark .topbar { background: rgba(19,32,30,0.92); border-color: #243432; }
+    .dark .canvas { background: #0e1716; }
+    .dark .meta { background: linear-gradient(180deg, #101918 0%, #142221 100%); border-color: #243432; }
+    .dark .sub, .dark .label, .dark .muted, .dark .title { color: #98b1ab; }
+    .dark .urlbox, .dark .mini, .dark .stat, .dark .list-item, .dark .tabbox, .dark .chord-sheet {
+      background: #182725;
+      border-color: #2a3e3b;
+      color: #ebf3f0;
+    }
+    .dark .pill { background: #163633; border-color: #24534e; color: #9ee0d5; }
+    .dark .section-tag { background: #1d3b38; color: #9ee0d5; }
+    .notes {
+      padding: 0 22px 22px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .notes strong { color: var(--text); }
+    @media (max-width: 1100px) {
+      main { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>CifraUP: Direções Visuais</h1>
+    <p>Exploração de 6 direções para a interface principal do CifraUP. Todas respeitam a mesma base: cifra como protagonista, paineis auxiliares discretos, fluxo URL → cifra → revisão → salvamento e linguagem de estudio simplificada.</p>
+    <div class="legend">
+      <div class="chip">Tema claro como padrão</div>
+      <div class="chip">Tema escuro suportado</div>
+      <div class="chip">Acento teal controlado</div>
+      <div class="chip">Desktop-first</div>
+      <div class="chip">Densidade média organizada</div>
+    </div>
+  </header>
+
+  <main>
+    <section class="direction">
+      <div class="meta">
+        <h2>Direção 1: Studio Calm</h2>
+        <p class="sub">Workspace musical claro, com 3 colunas bem definidas e foco forte na cifra.</p>
+      </div>
+      <div class="canvas">
+        <div class="frame">
+          <div class="topbar"><div class="brand"><span class="brand-dot"></span>CifraUP</div><span class="pill">Cifra pronta</span></div>
+          <div class="layout-3col">
+            <div class="pane">
+              <div class="title">Entrada</div>
+              <div class="stack">
+                <div class="urlbox"><div class="url">youtube.com/watch?v=...</div><button class="btn">Gerar</button></div>
+                <div class="mini"><div class="label">Musica</div><div class="strong">Trem Bala</div><div class="muted">Ana Vilela · Tom G</div></div>
+                <div class="mini"><div class="label">Status</div><div class="strong good">Pronta para revisar</div></div>
+              </div>
+            </div>
+            <div class="pane">
+              <div class="title">Cifra editável</div>
+              <div class="chord-sheet"><span class="section-tag">Verso</span>
+G               D
+Nao e sobre ter
+Em              C
+Todas as pessoas do mundo pra si
+
+<span class="section-tag">Refrão</span>
+G                D
+E sobre saber que em algum lugar
+Em               C
+Alguem zela por ti</div>
+            </div>
+            <div class="pane">
+              <div class="title">Apoio</div>
+              <div class="stack">
+                <div class="stat"><div class="label">Confianca</div><div class="strong">Media</div><div class="muted">Revisao recomendada</div></div>
+                <div class="tabbox"><div class="label">Tab sugestiva</div><div class="muted">Disponivel apenas para o refrão</div></div>
+                <div class="list-item"><span>Salvar versao</span><span class="good">Auto</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="notes"><strong>Leitura:</strong> a mais equilibrada e segura. Parece ferramenta musical organizada sem intimidar.</div>
+    </section>
+
+    <section class="direction">
+      <div class="meta">
+        <h2>Direção 2: Editorial Light</h2>
+        <p class="sub">Mais arejada e elegante, com forte clareza visual e menos sensação de software.</p>
+      </div>
+      <div class="canvas">
+        <div class="frame">
+          <div class="topbar"><div class="brand"><span class="brand-dot"></span>CifraUP</div><span class="pill">Tema claro</span></div>
+          <div class="layout-stack">
+            <div class="urlbox"><div class="url">Cole a URL do YouTube da musica que voce quer tocar</div><button class="btn">Gerar cifra</button></div>
+            <div class="card" style="border:1px solid var(--line); border-radius:16px; padding:18px; background:#fff;">
+              <div class="strong" style="font-size:24px;">Sua cifra esta pronta</div>
+              <div class="muted" style="margin-top:6px;">Leitura limpa, ajustes simples e apoio de dedilhado quando houver confianca.</div>
+            </div>
+            <div class="layout-2col" style="border:1px solid var(--line); border-radius:16px; overflow:hidden; background:#fff;">
+              <div class="pane" style="border-right:1px solid var(--line);">
+                <div class="title">Resultado</div>
+                <div class="chord-sheet" style="min-height:220px;">Am      F
+Tudo que eu queria
+C       G
+Era te contar...</div>
+              </div>
+              <div class="pane">
+                <div class="title">Contexto</div>
+                <div class="stack">
+                  <div class="mini"><div class="label">Confianca do documento</div><div class="strong">Alta</div></div>
+                  <div class="mini"><div class="label">Dedilhado</div><div class="muted">Nao disponivel para esta musica</div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="notes"><strong>Leitura:</strong> mais sofisticada e leve, mas pode ficar leve demais para um produto de edicao continua.</div>
+    </section>
+
+    <section class="direction dark">
+      <div class="meta">
+        <h2>Direção 3: Night Session</h2>
+        <p class="sub">Versao escura com ar de estudio noturno, mantendo o mesmo fluxo e hierarquia.</p>
+      </div>
+      <div class="canvas">
+        <div class="frame">
+          <div class="topbar"><div class="brand"><span class="brand-dot"></span>CifraUP</div><span class="pill">Dark mode</span></div>
+          <div class="layout-3col">
+            <div class="pane">
+              <div class="title">Fonte</div>
+              <div class="stack">
+                <div class="urlbox"><div class="url">youtube.com/watch?v=...</div><button class="btn">Regerar</button></div>
+                <div class="mini"><div class="label">Tom sugerido</div><div class="strong">Dm</div></div>
+              </div>
+            </div>
+            <div class="pane">
+              <div class="title">Cifra</div>
+              <div class="chord-sheet"><span class="section-tag">Intro</span>
+Dm   Bb   F   C
+
+<span class="section-tag">Verso</span>
+Dm             Bb
+Se a noite parece longa...</div>
+            </div>
+            <div class="pane">
+              <div class="title">Confianca</div>
+              <div class="stack">
+                <div class="mini"><div class="label">Documento</div><div class="strong">Revisao recomendada</div></div>
+                <div class="mini"><div class="label">Trechos marcados</div><div class="muted warning">2 linhas com baixa certeza</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="notes"><strong>Leitura:</strong> boa opcao secundaria. Precisa de controle forte para nao cair em “software de audio pesado”.</div>
+    </section>
+
+    <section class="direction">
+      <div class="meta">
+        <h2>Direção 4: Utility Workspace</h2>
+        <p class="sub">Mais utilitaria e densa, com menos editorial e mais sensação de ferramenta de trabalho.</p>
+      </div>
+      <div class="canvas">
+        <div class="frame">
+          <div class="topbar"><div class="brand"><span class="brand-dot"></span>CifraUP</div><span class="pill">Auto-save ativo</span></div>
+          <div class="layout-3col" style="grid-template-columns: 190px 1fr 190px;">
+            <div class="pane">
+              <div class="title">Metadados</div>
+              <div class="stack">
+                <div class="list-item"><span>Titulo</span><span class="muted">Fix You</span></div>
+                <div class="list-item"><span>Tom</span><span class="muted">Eb</span></div>
+                <div class="list-item"><span>Capo</span><span class="muted">3</span></div>
+              </div>
+            </div>
+            <div class="pane">
+              <div class="title">Editor</div>
+              <div class="chord-sheet">C      Em
+When you try your best
+Am         F
+But you don't succeed...</div>
+            </div>
+            <div class="pane">
+              <div class="title">Painel</div>
+              <div class="stack">
+                <div class="mini"><div class="label">Tab</div><div class="muted">Disponivel</div></div>
+                <div class="mini"><div class="label">Historico</div><div class="muted">3 revisoes</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="notes"><strong>Leitura:</strong> muito pratica, mas corre o risco de parecer fria se nao houver refinamento visual.</div>
+    </section>
+
+    <section class="direction">
+      <div class="meta">
+        <h2>Direção 5: Music Desk</h2>
+        <p class="sub">A mais “bancada musical”, com identidade mais forte sem virar DAW.</p>
+      </div>
+      <div class="canvas">
+        <div class="frame">
+          <div class="topbar"><div class="brand"><span class="brand-dot"></span>CifraUP</div><span class="pill">Workspace pessoal</span></div>
+          <div class="layout-2col">
+            <div class="pane">
+              <div class="title">Sua musica</div>
+              <div class="stack">
+                <div class="urlbox"><div class="url">Trem Bala · Ana Vilela</div><button class="btn">Salvar</button></div>
+                <div class="chord-sheet" style="min-height:250px;"><span class="section-tag">Verso</span>
+G            D
+Nao e sobre chegar
+Em           C
+No topo do mundo...</div>
+              </div>
+            </div>
+            <div class="pane" style="background:linear-gradient(180deg,#f8fcfb 0%,#f1f7f5 100%);">
+              <div class="title">Ajudas</div>
+              <div class="stack">
+                <div class="mini"><div class="label">Confianca</div><div class="strong">Alta no verso</div><div class="muted">Media no refrão</div></div>
+                <div class="mini"><div class="label">Dedilhado</div><div class="muted">Sugestao simples para intro</div></div>
+                <div class="mini"><div class="label">Biblioteca</div><div class="muted">Ultima revisao ha 2 dias</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="notes"><strong>Leitura:</strong> boa candidata a direcao-base. Traz identidade sem exagerar e mantem foco no artefato principal.</div>
+    </section>
+
+    <section class="direction">
+      <div class="meta">
+        <h2>Direção 6: Guided Flow</h2>
+        <p class="sub">Mais orientada por etapas, quase como assistente, com menos cara de editor tradicional.</p>
+      </div>
+      <div class="canvas">
+        <div class="frame">
+          <div class="topbar"><div class="brand"><span class="brand-dot"></span>CifraUP</div><span class="pill">Fluxo assistido</span></div>
+          <div class="layout-stack">
+            <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;">
+              <div class="mini"><div class="label">1. URL</div><div class="muted good">Concluido</div></div>
+              <div class="mini"><div class="label">2. Processar</div><div class="muted good">Concluido</div></div>
+              <div class="mini"><div class="label">3. Revisar</div><div class="muted">Em andamento</div></div>
+              <div class="mini"><div class="label">4. Salvar</div><div class="muted">Pendente</div></div>
+            </div>
+            <div class="layout-2col" style="border:1px solid var(--line); border-radius:16px; overflow:hidden; background:#fff; min-height:260px;">
+              <div class="pane"><div class="title">Cifra</div><div class="chord-sheet" style="min-height:210px;">C        G
+You are my fire
+Am       F
+The one desire...</div></div>
+              <div class="pane"><div class="title">Proximo passo</div><div class="stack"><div class="mini"><div class="label">Sugestao</div><div class="muted">Revise o refrão antes de salvar.</div></div><div class="mini"><div class="label">Tab</div><div class="muted">Nao disponivel nesta versao.</div></div></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="notes"><strong>Leitura:</strong> boa para onboarding, mas pode burocratizar demais o uso recorrente.</div>
+    </section>
+  </main>
+</body>
+</html>
