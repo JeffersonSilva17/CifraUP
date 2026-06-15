@@ -1,0 +1,70 @@
+# generated: 2026-06-15
+# last_updated: 2026-06-15
+# project: CifraUP
+# project_key: NOKEY
+# tracking_system: file-system
+# story_location: J:/CifraUP/_bmad-output/implementation-artifacts
+#
+# STATUS DEFINITIONS:
+# ==================
+# Epic Status:
+#   - backlog: Epic not yet started
+#   - in-progress: Epic actively being worked on
+#   - done: All stories in epic completed
+#
+# Epic Status Transitions:
+#   - backlog -> in-progress: Automatically when first story is created (via create-story)
+#   - in-progress -> done: Manually when all stories reach 'done' status
+#
+# Story Status:
+#   - backlog: Story only exists in epic file
+#   - ready-for-dev: Story file created in stories folder
+#   - in-progress: Developer actively working on implementation
+#   - review: Ready for code review (via Dev's code-review workflow)
+#   - done: Story completed
+#
+# Retrospective Status:
+#   - optional: Can be completed but not required
+#   - done: Retrospective has been completed
+#
+# WORKFLOW NOTES:
+# ===============
+# - Epic transitions to 'in-progress' automatically when first story is created
+# - Stories can be worked in parallel if team capacity allows
+# - Developer typically creates next story after previous one is 'done' to incorporate learnings
+# - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
+
+generated: 2026-06-15
+last_updated: 2026-06-15
+project: CifraUP
+project_key: NOKEY
+tracking_system: file-system
+story_location: J:/CifraUP/_bmad-output/implementation-artifacts
+
+development_status:
+  epic-1: in-progress
+  1-1-inicializar-a-fundacao-do-produto-para-o-fluxo-principal: review
+  1-2-configurar-persistencia-inicial-do-fluxo-de-geracao: backlog
+  1-3-definir-contratos-iniciais-da-api-e-observabilidade-minima-do-fluxo-principal: backlog
+  1-4-permitir-entrada-de-url-e-validacao-inicial: backlog
+  1-5-criar-e-rastrear-o-generation-job: backlog
+  1-6-produzir-cifra-inicial-com-metadados-minimos: backlog
+  1-7-exibir-progresso-e-entregar-a-cifra-inicial-no-editor: backlog
+  epic-1-retrospective: optional
+  epic-2: backlog
+  2-1-permitir-edicao-manual-da-cifra-editavel: backlog
+  2-2-permitir-ajuste-de-tom-sem-quebrar-o-fluxo-de-revisao: backlog
+  2-3-expor-confidence-state-e-revisao-recomendada-no-editor: backlog
+  2-4-exibir-tab-sugestiva-apenas-quando-houver-confianca-suficiente: backlog
+  2-5-tratar-baixa-confianca-com-aviso-proximo-passo-e-nova-geracao: backlog
+  2-6-garantir-temas-e-hierarquia-visual-no-fluxo-principal-de-revisao: backlog
+  2-7-garantir-acessibilidade-do-editor-e-navegacao-por-teclado: backlog
+  2-8-garantir-consistencia-de-feedback-entre-home-processamento-e-editor: backlog
+  epic-2-retrospective: optional
+  epic-3: backlog
+  3-1-exigir-autenticacao-com-google-no-momento-do-salvamento: backlog
+  3-2-salvar-a-versao-validada-como-arranjo-salvo-privado: backlog
+  3-3-proteger-a-biblioteca-com-ownership-e-acesso-privado: backlog
+  3-4-listar-e-reabrir-arranjos-salvos-na-biblioteca-pessoal: backlog
+  3-5-organizar-a-biblioteca-por-estudo-e-prioridade: backlog
+  epic-3-retrospective: optional

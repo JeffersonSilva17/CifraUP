@@ -1,0 +1,24 @@
+{
+  "compileOnSave": false,
+  "compilerOptions": {
+    "rootDir": ".",
+    "sourceMap": true,
+    "declaration": false,
+    "moduleResolution": "node",
+    "emitDecoratorMetadata": true,
+    "experimentalDecorators": true,
+    "importHelpers": true,
+    "target": "es2015",
+    "module": "esnext",
+    "lib": ["es2020", "dom"],
+    "skipLibCheck": true,
+    "skipDefaultLibCheck": true,
+    "paths": {
+      "@cifraup/application": ["./libs/application/src/index.ts"],
+      "@cifraup/contracts": ["./libs/contracts/src/index.ts"],
+      "@cifraup/domain": ["./libs/domain/src/index.ts"],
+      "@cifraup/infrastructure": ["./libs/infrastructure/src/index.ts"]
+    }
+  },
+  "exclude": ["node_modules", "tmp"]
+}

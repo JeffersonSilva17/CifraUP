@@ -1,0 +1,11 @@
+packages:
+  - 'apps/*'
+  - 'libs/*'
+allowBuilds:
+  '@parcel/watcher': true
+  '@swc/core': true
+  less: true
+  nx: true
+  unrs-resolver: true
+minimumReleaseAgeExclude:
+  - '@nestjs/platform-fastify@11.1.27'

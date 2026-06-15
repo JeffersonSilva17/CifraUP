@@ -1,0 +1,10 @@
+:root {
+  --app-bg: linear-gradient(135deg, #f4efe3 0%, #dbe8df 100%);
+  --surface: rgba(255, 252, 245, 0.88);
+  --surface-strong: #fffdf7;
+  --text-main: #1f2a2a;
+  --text-muted: #4d5b5b;
+  --accent-dark: #155b4a;
+  --border: rgba(31, 42, 42, 0.12);
+  --shadow: 0 20px 60px rgba(22, 34, 34, 0.12);
+}
