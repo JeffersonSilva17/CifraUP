@@ -6,6 +6,11 @@
   "main": "./src/index.js",
   "types": "./src/index.d.ts",
   "dependencies": {
+    "@cifraup/application": "workspace:*",
+    "@cifraup/domain": "workspace:*",
+    "@nestjs/common": "^11.0.0",
+    "@prisma/adapter-pg": "^7.8.0",
+    "@prisma/client": "^7.8.0",
     "tslib": "^2.3.0"
   }
 }

@@ -10,6 +10,9 @@ export default defineConfig(() => ({
   server:{
     port: 4200,
     host: 'localhost',
+    proxy: {
+      '/generation-jobs': 'http://localhost:3000',
+    },
   },
   preview:{
     port: 4200,

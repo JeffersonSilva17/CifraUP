@@ -1,20 +1,36 @@
-import { StatusCard } from '../../shared/components/status-card';
+import type { GenerationJobStatusResponse } from '@cifraup/contracts';
 
-export function UrlIntakeCard() {
+import { ProcessingStatusStrip } from '../generation-jobs/processing-status-strip';
+import { useGenerationJobPolling } from '../generation-jobs/use-generation-job-polling';
+import { UrlIntakeBar } from './url-intake-bar';
+
+type UrlIntakeCardProps = {
+  onEditorRequested?: (job: GenerationJobStatusResponse) => void;
+};
+
+export function UrlIntakeCard({ onEditorRequested }: UrlIntakeCardProps) {
+  const { jobId, currentStatus, errorMessage, startTracking, retry } =
+    useGenerationJobPolling({
+      onJobReady: onEditorRequested,
+    });
+
   return (
-    <section className="workspace-grid" aria-label="Bootstrap workspace">
-      <StatusCard
-        title="apps/web"
-        body="Entrada React + TypeScript com shell inicial, layout e espaco reservado para features."
-      />
-      <StatusCard
-        title="apps/api"
-        body="API NestJS 11 com Fastify e endpoint /health no contrato REST padronizado."
-      />
-      <StatusCard
-        title="libs/*"
-        body="Domain, application, infrastructure e contracts separados desde a fundacao."
-      />
+    <section className="url-intake-card" aria-label="Entrada de URL de origem">
+      <p className="url-intake-lead">
+        Cole a URL de um video do YouTube para iniciar a geracao da cifra inicial.
+      </p>
+      <p className="url-intake-note">
+        Dedilhado e tablatura aparecem apenas quando houver confianca suficiente.
+      </p>
+      <UrlIntakeBar onJobCreated={startTracking} />
+      {jobId && currentStatus ? (
+        <ProcessingStatusStrip
+          errorMessage={errorMessage}
+          jobId={jobId}
+          onRetry={retry}
+          status={currentStatus}
+        />
+      ) : null}
     </section>
   );
 }

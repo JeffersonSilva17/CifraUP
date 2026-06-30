@@ -1,0 +1,61 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../../../libs/infrastructure/src/lib/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum GenerationJobStatus {
+  PENDING               @map("pending")
+  PROCESSING            @map("processing")
+  COMPLETED             @map("completed")
+  COMPLETED_WITH_REVIEW @map("completed_with_review")
+  FAILED                @map("failed")
+
+  @@map("generation_job_status")
+}
+
+model SongReference {
+  id             String          @id @default(uuid()) @db.Uuid
+  sourceUrl      String          @map("source_url")
+  generationJobs GenerationJob[]
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([sourceUrl], map: "uq_song_references_source_url")
+  @@map("song_references")
+}
+
+model GenerationJob {
+  id               String              @id @default(uuid()) @db.Uuid
+  songReferenceId  String              @map("song_reference_id") @db.Uuid
+  status           GenerationJobStatus @default(PENDING)
+  failureReason    String?             @map("failure_reason") @db.Text
+  completedAt      DateTime?           @map("completed_at") @db.Timestamptz(3)
+  songReference    SongReference       @relation(fields: [songReferenceId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  generationResult GenerationResult?
+  createdAt        DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([songReferenceId], map: "idx_generation_jobs_song_reference_id")
+  @@index([status], map: "idx_generation_jobs_status")
+  @@map("generation_jobs")
+}
+
+model GenerationResult {
+  id              String        @id @default(uuid()) @db.Uuid
+  generationJobId String        @unique(map: "uq_generation_results_generation_job_id") @map("generation_job_id") @db.Uuid
+  content         String        @db.Text
+  title           String?       @db.Text
+  artist          String?       @db.Text
+  key             String?       @map("song_key") @db.Text
+  capo            Int?
+  generationJob   GenerationJob @relation(fields: [generationJobId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("generation_results")
+}

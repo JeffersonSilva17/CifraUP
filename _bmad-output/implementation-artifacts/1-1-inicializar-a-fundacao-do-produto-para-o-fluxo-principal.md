@@ -1,6 +1,6 @@
 # Story 1.1: Inicializar a fundacao do produto para o fluxo principal
 
-Status: review
+Status: done
 
 ## Story
 
@@ -244,6 +244,17 @@ GPT-5 Codex
 - `_bmad-output/implementation-artifacts/1-1-inicializar-a-fundacao-do-produto-para-o-fluxo-principal.md`
 - `_bmad-output/implementation-artifacts/sprint-status.yaml`
 
+### Review Findings
+
+- [x] [Review][Patch] `bootstrap()` sem tratamento de falha de inicialização [`apps/api/src/main.ts:20`]
+- [x] [Review][Patch] `PORT` inválido no ambiente resulta em `NaN` e falha silenciosa [`apps/api/src/main.ts:14`]
+- [x] [Review][Patch] Boundaries arquiteturais sem enforcement — apenas tags Nx e strings, sem `@nx/enforce-module-boundaries` [`nx.json`]
+- [x] [Review][Patch] `defaultBase` do Nx aponta para `master`, mas o repositório usa outra branch default [`nx.json:3`]
+- [x] [Review][Defer] `api-e2e` executa `killPort` no teardown e pode encerrar processo local não relacionado [`apps/api-e2e/src/support/global-teardown.ts:7`] — deferred, padrão do scaffold Nx
+- [x] [Review][Defer] `apps/web/project.json` declara `targets: {}` e depende exclusivamente de inferência via plugin [`apps/web/project.json:8`] — deferred, builds e testes passam via plugin Vite
+
 ## Change Log
 
 - 2026-06-15: inicializado o monorepo Nx com `pnpm`, criadas `web` e `api`, adicionadas as quatro libs-base, configurado `NestJS + Fastify`, implementado `GET /health` com testes e validado build/test no workspace final.
+- 2026-06-17: code review story 1.1 — 4 patch, 2 defer, 3 dismissed; ACs 1–4 atendidos; AC5 parcialmente atendido (estrutura ok, enforcement pendente).
+- 2026-06-17: patches do code review aplicados — `main.ts` com validação de `PORT` e `.catch()`, `defaultBase` corrigido para `main`, ESLint com `@nx/enforce-module-boundaries` configurado.

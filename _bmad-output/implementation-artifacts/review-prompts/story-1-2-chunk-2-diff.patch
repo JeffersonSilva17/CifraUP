@@ -1,0 +1,258 @@
+diff --git a/libs/application/package.json b/libs/application/package.json
+index d2cfd1f..b386335 100644
+--- a/libs/application/package.json
++++ b/libs/application/package.json
+@@ -6,6 +6,7 @@
+   "main": "./src/index.js",
+   "types": "./src/index.d.ts",
+   "dependencies": {
++    "@cifraup/domain": "workspace:*",
+     "tslib": "^2.3.0"
+   }
+ }
+diff --git a/libs/application/src/lib/application.spec.ts b/libs/application/src/lib/application.spec.ts
+index dd6b182..30256d6 100644
+--- a/libs/application/src/lib/application.spec.ts
++++ b/libs/application/src/lib/application.spec.ts
+@@ -1,7 +1,15 @@
+-import { applicationBoundary } from './application';
++import {
++  generationJobRepositoryToken,
++  generationResultRepositoryToken,
++  songReferenceRepositoryToken,
++} from './generation/repository-tokens';
+ 
+ describe('application', () => {
+-  it('should expose the application boundary marker', () => {
+-    expect(applicationBoundary).toEqual('application');
++  it('should expose unique repository tokens for infrastructure wiring', () => {
++    expect(typeof songReferenceRepositoryToken).toBe('symbol');
++    expect(typeof generationJobRepositoryToken).toBe('symbol');
++    expect(typeof generationResultRepositoryToken).toBe('symbol');
++    expect(songReferenceRepositoryToken).not.toBe(generationJobRepositoryToken);
++    expect(generationJobRepositoryToken).not.toBe(generationResultRepositoryToken);
+   });
+ });
+diff --git a/libs/application/src/lib/application.ts b/libs/application/src/lib/application.ts
+index 0f7a820..cd66793 100644
+--- a/libs/application/src/lib/application.ts
++++ b/libs/application/src/lib/application.ts
+@@ -1 +1 @@
+-export const applicationBoundary = 'application';
++export * from './generation';
+diff --git a/libs/application/src/lib/generation/index.ts b/libs/application/src/lib/generation/index.ts
+new file mode 100644
+index 0000000..5773d29
+--- /dev/null
++++ b/libs/application/src/lib/generation/index.ts
+@@ -0,0 +1,15 @@
++export type {
++  CreateGenerationJobInput,
++  CreateSongReferenceInput,
++  GenerationJob,
++  GenerationJobRepository,
++  GenerationJobStatus,
++  GenerationResult,
++  GenerationResultRepository,
++  SongReference,
++  SongReferenceRepository,
++  UpdateGenerationJobStatusInput,
++  UpsertGenerationResultInput,
++} from '@cifraup/domain';
++
++export * from './repository-tokens';
+diff --git a/libs/application/src/lib/generation/repository-tokens.ts b/libs/application/src/lib/generation/repository-tokens.ts
+new file mode 100644
+index 0000000..41a8f0c
+--- /dev/null
++++ b/libs/application/src/lib/generation/repository-tokens.ts
+@@ -0,0 +1,5 @@
++export const songReferenceRepositoryToken = Symbol('SongReferenceRepository');
++export const generationJobRepositoryToken = Symbol('GenerationJobRepository');
++export const generationResultRepositoryToken = Symbol(
++  'GenerationResultRepository'
++);
+diff --git a/libs/domain/src/lib/domain.spec.ts b/libs/domain/src/lib/domain.spec.ts
+index 12e8202..ce67731 100644
+--- a/libs/domain/src/lib/domain.spec.ts
++++ b/libs/domain/src/lib/domain.spec.ts
+@@ -1,7 +1,22 @@
+-import { domainBoundary } from './domain';
++import {
++  generationJobStatuses,
++  isGenerationJobStatus,
++} from './generation/generation-job-status';
+ 
+ describe('domain', () => {
+-  it('should expose the domain boundary marker', () => {
+-    expect(domainBoundary).toEqual('domain');
++  it('should expose the allowed generation job statuses in domain format', () => {
++    expect(generationJobStatuses).toEqual([
++      'pending',
++      'processing',
++      'completed',
++      'completed_with_review',
++      'failed',
++    ]);
++  });
++
++  it('should validate generation job statuses without depending on prisma enums', () => {
++    expect(isGenerationJobStatus('processing')).toBe(true);
++    expect(isGenerationJobStatus('PROCESSING')).toBe(false);
++    expect(isGenerationJobStatus('invalid-status')).toBe(false);
+   });
+ });
+diff --git a/libs/domain/src/lib/domain.ts b/libs/domain/src/lib/domain.ts
+index 5705a7d..cd66793 100644
+--- a/libs/domain/src/lib/domain.ts
++++ b/libs/domain/src/lib/domain.ts
+@@ -1 +1 @@
+-export const domainBoundary = 'domain';
++export * from './generation';
+diff --git a/libs/domain/src/lib/generation/generation-job-status.ts b/libs/domain/src/lib/generation/generation-job-status.ts
+new file mode 100644
+index 0000000..0d15646
+--- /dev/null
++++ b/libs/domain/src/lib/generation/generation-job-status.ts
+@@ -0,0 +1,15 @@
++export const generationJobStatuses = [
++  'pending',
++  'processing',
++  'completed',
++  'completed_with_review',
++  'failed',
++] as const;
++
++export type GenerationJobStatus = (typeof generationJobStatuses)[number];
++
++export function isGenerationJobStatus(
++  value: string
++): value is GenerationJobStatus {
++  return generationJobStatuses.includes(value as GenerationJobStatus);
++}
+diff --git a/libs/domain/src/lib/generation/generation-job.repository.ts b/libs/domain/src/lib/generation/generation-job.repository.ts
+new file mode 100644
+index 0000000..53d9a5e
+--- /dev/null
++++ b/libs/domain/src/lib/generation/generation-job.repository.ts
+@@ -0,0 +1,11 @@
++import type {
++  CreateGenerationJobInput,
++  GenerationJob,
++  UpdateGenerationJobStatusInput,
++} from './generation-job';
++
++export interface GenerationJobRepository {
++  create(input: CreateGenerationJobInput): Promise<GenerationJob>;
++  findById(id: string): Promise<GenerationJob | null>;
++  updateStatus(input: UpdateGenerationJobStatusInput): Promise<GenerationJob>;
++}
+diff --git a/libs/domain/src/lib/generation/generation-job.ts b/libs/domain/src/lib/generation/generation-job.ts
+new file mode 100644
+index 0000000..6e638fc
+--- /dev/null
++++ b/libs/domain/src/lib/generation/generation-job.ts
+@@ -0,0 +1,25 @@
++import type { GenerationJobStatus } from './generation-job-status';
++
++export interface GenerationJob {
++  id: string;
++  songReferenceId: string;
++  status: GenerationJobStatus;
++  failureReason: string | null;
++  completedAt: Date | null;
++  createdAt: Date;
++  updatedAt: Date;
++}
++
++export interface CreateGenerationJobInput {
++  songReferenceId: string;
++  status?: GenerationJobStatus;
++  failureReason?: string | null;
++  completedAt?: Date | null;
++}
++
++export interface UpdateGenerationJobStatusInput {
++  id: string;
++  status: GenerationJobStatus;
++  failureReason?: string | null;
++  completedAt?: Date | null;
++}
+diff --git a/libs/domain/src/lib/generation/generation-result.repository.ts b/libs/domain/src/lib/generation/generation-result.repository.ts
+new file mode 100644
+index 0000000..e0017de
+--- /dev/null
++++ b/libs/domain/src/lib/generation/generation-result.repository.ts
+@@ -0,0 +1,9 @@
++import type {
++  GenerationResult,
++  UpsertGenerationResultInput,
++} from './generation-result';
++
++export interface GenerationResultRepository {
++  findByJobId(generationJobId: string): Promise<GenerationResult | null>;
++  upsert(input: UpsertGenerationResultInput): Promise<GenerationResult>;
++}
+diff --git a/libs/domain/src/lib/generation/generation-result.ts b/libs/domain/src/lib/generation/generation-result.ts
+new file mode 100644
+index 0000000..d8e8127
+--- /dev/null
++++ b/libs/domain/src/lib/generation/generation-result.ts
+@@ -0,0 +1,12 @@
++export interface GenerationResult {
++  id: string;
++  generationJobId: string;
++  content: string;
++  createdAt: Date;
++  updatedAt: Date;
++}
++
++export interface UpsertGenerationResultInput {
++  generationJobId: string;
++  content: string;
++}
+diff --git a/libs/domain/src/lib/generation/index.ts b/libs/domain/src/lib/generation/index.ts
+new file mode 100644
+index 0000000..78aeb57
+--- /dev/null
++++ b/libs/domain/src/lib/generation/index.ts
+@@ -0,0 +1,7 @@
++export * from './generation-job';
++export * from './generation-job-status';
++export * from './generation-job.repository';
++export * from './generation-result';
++export * from './generation-result.repository';
++export * from './song-reference';
++export * from './song-reference.repository';
+diff --git a/libs/domain/src/lib/generation/song-reference.repository.ts b/libs/domain/src/lib/generation/song-reference.repository.ts
+new file mode 100644
+index 0000000..dfbf3c0
+--- /dev/null
++++ b/libs/domain/src/lib/generation/song-reference.repository.ts
+@@ -0,0 +1,10 @@
++import type {
++  CreateSongReferenceInput,
++  SongReference,
++} from './song-reference';
++
++export interface SongReferenceRepository {
++  create(input: CreateSongReferenceInput): Promise<SongReference>;
++  findById(id: string): Promise<SongReference | null>;
++  findBySourceUrl(sourceUrl: string): Promise<SongReference | null>;
++}
+diff --git a/libs/domain/src/lib/generation/song-reference.ts b/libs/domain/src/lib/generation/song-reference.ts
+new file mode 100644
+index 0000000..5ca7762
+--- /dev/null
++++ b/libs/domain/src/lib/generation/song-reference.ts
+@@ -0,0 +1,10 @@
++export interface SongReference {
++  id: string;
++  sourceUrl: string;
++  createdAt: Date;
++  updatedAt: Date;
++}
++
++export interface CreateSongReferenceInput {
++  sourceUrl: string;
++}

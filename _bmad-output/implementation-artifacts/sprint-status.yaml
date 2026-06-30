@@ -1,5 +1,5 @@
 # generated: 2026-06-15
-# last_updated: 2026-06-15
+# last_updated: 2026-06-30
 # project: CifraUP
 # project_key: NOKEY
 # tracking_system: file-system
@@ -35,7 +35,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 
 generated: 2026-06-15
-last_updated: 2026-06-15
+last_updated: 2026-06-30
 project: CifraUP
 project_key: NOKEY
 tracking_system: file-system
@@ -43,13 +43,13 @@ story_location: J:/CifraUP/_bmad-output/implementation-artifacts
 
 development_status:
   epic-1: in-progress
-  1-1-inicializar-a-fundacao-do-produto-para-o-fluxo-principal: review
-  1-2-configurar-persistencia-inicial-do-fluxo-de-geracao: backlog
-  1-3-definir-contratos-iniciais-da-api-e-observabilidade-minima-do-fluxo-principal: backlog
-  1-4-permitir-entrada-de-url-e-validacao-inicial: backlog
-  1-5-criar-e-rastrear-o-generation-job: backlog
-  1-6-produzir-cifra-inicial-com-metadados-minimos: backlog
-  1-7-exibir-progresso-e-entregar-a-cifra-inicial-no-editor: backlog
+  1-1-inicializar-a-fundacao-do-produto-para-o-fluxo-principal: done
+  1-2-configurar-persistencia-inicial-do-fluxo-de-geracao: done
+  1-3-definir-contratos-iniciais-da-api-e-observabilidade-minima-do-fluxo-principal: done
+  1-4-permitir-entrada-de-url-e-validacao-inicial: done
+  1-5-criar-e-rastrear-o-generation-job: done
+  1-6-produzir-cifra-inicial-com-metadados-minimos: done
+  1-7-exibir-progresso-e-entregar-a-cifra-inicial-no-editor: review
   epic-1-retrospective: optional
   epic-2: backlog
   2-1-permitir-edicao-manual-da-cifra-editavel: backlog

@@ -1,0 +1,2378 @@
+diff --git a/_bmad-output/implementation-artifacts/sprint-status.yaml b/_bmad-output/implementation-artifacts/sprint-status.yaml
+index 514c3e2..fa8ae8e 100644
+--- a/_bmad-output/implementation-artifacts/sprint-status.yaml
++++ b/_bmad-output/implementation-artifacts/sprint-status.yaml
+@@ -1,5 +1,5 @@
+ # generated: 2026-06-15
+-# last_updated: 2026-06-15
++# last_updated: 2026-06-23
+ # project: CifraUP
+ # project_key: NOKEY
+ # tracking_system: file-system
+@@ -35,7 +35,7 @@
+ # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
+ 
+ generated: 2026-06-15
+-last_updated: 2026-06-15
++last_updated: 2026-06-23
+ project: CifraUP
+ project_key: NOKEY
+ tracking_system: file-system
+@@ -43,11 +43,11 @@ story_location: J:/CifraUP/_bmad-output/implementation-artifacts
+ 
+ development_status:
+   epic-1: in-progress
+-  1-1-inicializar-a-fundacao-do-produto-para-o-fluxo-principal: review
+-  1-2-configurar-persistencia-inicial-do-fluxo-de-geracao: backlog
+-  1-3-definir-contratos-iniciais-da-api-e-observabilidade-minima-do-fluxo-principal: backlog
+-  1-4-permitir-entrada-de-url-e-validacao-inicial: backlog
+-  1-5-criar-e-rastrear-o-generation-job: backlog
++  1-1-inicializar-a-fundacao-do-produto-para-o-fluxo-principal: done
++  1-2-configurar-persistencia-inicial-do-fluxo-de-geracao: done
++  1-3-definir-contratos-iniciais-da-api-e-observabilidade-minima-do-fluxo-principal: done
++  1-4-permitir-entrada-de-url-e-validacao-inicial: done
++  1-5-criar-e-rastrear-o-generation-job: review
+   1-6-produzir-cifra-inicial-com-metadados-minimos: backlog
+   1-7-exibir-progresso-e-entregar-a-cifra-inicial-no-editor: backlog
+   epic-1-retrospective: optional
+diff --git a/apps/api-e2e/jest.config.cts b/apps/api-e2e/jest.config.cts
+index 02b462b..66fb7d6 100644
+--- a/apps/api-e2e/jest.config.cts
++++ b/apps/api-e2e/jest.config.cts
+@@ -1,9 +1,6 @@
+-export default {
++module.exports = {
+   displayName: 'api-e2e',
+   preset: '../../jest.preset.js',
+-  globalSetup: '<rootDir>/src/support/global-setup.ts',
+-  globalTeardown: '<rootDir>/src/support/global-teardown.ts',
+-  setupFiles: ['<rootDir>/src/support/test-setup.ts'],
+   testEnvironment: 'node',
+   transform: {
+     '^.+\\.[tj]s$': ['ts-jest', {
+diff --git a/apps/api-e2e/project.json b/apps/api-e2e/project.json
+index ceb2d93..d04aca1 100644
+--- a/apps/api-e2e/project.json
++++ b/apps/api-e2e/project.json
+@@ -14,11 +14,7 @@
+       "options": {
+         "jestConfig": "apps/api-e2e/jest.config.cts",
+         "passWithNoTests": true
+-      },
+-      "dependsOn": [
+-        "api:build",
+-        "api:serve"
+-      ]
++      }
+     }
+   }
+ }
+diff --git a/apps/api-e2e/src/api/api.spec.ts b/apps/api-e2e/src/api/api.spec.ts
+index b3f2791..4ccddf0 100644
+--- a/apps/api-e2e/src/api/api.spec.ts
++++ b/apps/api-e2e/src/api/api.spec.ts
+@@ -1,14 +1,174 @@
+-import axios from 'axios';
++import { randomUUID } from 'node:crypto';
++import {
++  FastifyAdapter,
++  type NestFastifyApplication,
++} from '@nestjs/platform-fastify';
++import { Test } from '@nestjs/testing';
++import {
++  generationJobRepositoryToken,
++  generationResultRepositoryToken,
++  songReferenceRepositoryToken,
++} from '@cifraup/application';
++import { PrismaService } from '@cifraup/infrastructure';
++import type {
++  GenerationJob,
++  GenerationJobRepository,
++  SongReference,
++  SongReferenceRepository,
++} from '@cifraup/domain';
++
++import { AppModule } from '../../../api/src/app/app.module';
++
++describe('API e2e', () => {
++  let app: NestFastifyApplication;
++  const songReferencesById = new Map<string, SongReference>();
++  const songReferencesByUrl = new Map<string, SongReference>();
++  const generationJobsById = new Map<string, GenerationJob>();
++
++  beforeAll(async () => {
++    const songReferenceRepository: SongReferenceRepository = {
++      async create(input) {
++        const now = new Date();
++        const songReference: SongReference = {
++          id: randomUUID(),
++          sourceUrl: input.sourceUrl,
++          createdAt: now,
++          updatedAt: now,
++        };
++
++        songReferencesById.set(songReference.id, songReference);
++        songReferencesByUrl.set(songReference.sourceUrl, songReference);
++
++        return songReference;
++      },
++      async findById(id) {
++        return songReferencesById.get(id) ?? null;
++      },
++      async findBySourceUrl(sourceUrl) {
++        return songReferencesByUrl.get(sourceUrl) ?? null;
++      },
++    };
++
++    const generationJobRepository: GenerationJobRepository = {
++      async create(input) {
++        const now = new Date();
++        const job: GenerationJob = {
++          id: randomUUID(),
++          songReferenceId: input.songReferenceId,
++          status: input.status ?? 'pending',
++          failureReason: input.failureReason ?? null,
++          completedAt: input.completedAt ?? null,
++          createdAt: now,
++          updatedAt: now,
++        };
++
++        generationJobsById.set(job.id, job);
++
++        return job;
++      },
++      async findById(id) {
++        return generationJobsById.get(id) ?? null;
++      },
++      async updateStatus(input) {
++        const existingJob = generationJobsById.get(input.id);
++
++        if (!existingJob) {
++          throw new Error('Generation job not found');
++        }
++
++        const updatedJob: GenerationJob = {
++          ...existingJob,
++          status: input.status,
++          failureReason: input.failureReason ?? null,
++          completedAt: input.completedAt ?? null,
++          updatedAt: new Date(),
++        };
++
++        generationJobsById.set(updatedJob.id, updatedJob);
++
++        return updatedJob;
++      },
++    };
++
++    const moduleRef = await Test.createTestingModule({
++      imports: [AppModule],
++    })
++      .overrideProvider(PrismaService)
++      .useValue({
++        onModuleInit: async () => undefined,
++        onModuleDestroy: async () => undefined,
++      })
++      .overrideProvider(songReferenceRepositoryToken)
++      .useValue(songReferenceRepository)
++      .overrideProvider(generationJobRepositoryToken)
++      .useValue(generationJobRepository)
++      .overrideProvider(generationResultRepositoryToken)
++      .useValue({})
++      .compile();
++
++    app = moduleRef.createNestApplication<NestFastifyApplication>(
++      new FastifyAdapter()
++    );
++    await app.init();
++    await app.getHttpAdapter().getInstance().ready();
++  });
++
++  afterAll(async () => {
++    await app.close();
++  });
+ 
+-describe('GET /health', () => {
+   it('should return the standardized health payload', async () => {
+-    const res = await axios.get('/health');
++    const response = await app.inject({
++      method: 'GET',
++      url: '/health',
++    });
+ 
+-    expect(res.status).toBe(200);
+-    expect(res.data).toEqual({
++    expect(response.statusCode).toBe(200);
++    expect(response.json()).toEqual({
+       data: {
+         status: 'ok',
+       },
+     });
+   });
++
++  it('should create and query a generation job', async () => {
++    const sourceUrl = `https://www.youtube.com/watch?v=dQw4w9WgXcQ&story=${randomUUID()}`;
++
++    const createResponse = await app.inject({
++      method: 'POST',
++      url: '/generation-jobs',
++      payload: {
++        sourceUrl,
++      },
++    });
++
++    expect(createResponse.statusCode).toBe(201);
++
++    const createPayload = createResponse.json() as {
++      data: { jobId: string; status: string };
++    };
++    expect(createPayload).toMatchObject({
++      data: {
++        status: 'pending',
++      },
++    });
++
++    const statusResponse = await app.inject({
++      method: 'GET',
++      url: `/generation-jobs/${createPayload.data.jobId}`,
++    });
++
++    expect(statusResponse.statusCode).toBe(200);
++    expect(statusResponse.json()).toMatchObject({
++      data: {
++        jobId: createPayload.data.jobId,
++        status: 'pending',
++        sourceUrl,
++        confidenceState: null,
++        failureReason: null,
++        result: null,
++        completedAt: null,
++      },
++    });
++  });
+ });
+diff --git a/apps/web/src/features/url-intake/url-intake-card.tsx b/apps/web/src/features/url-intake/url-intake-card.tsx
+index b22618d..40fb48e 100644
+--- a/apps/web/src/features/url-intake/url-intake-card.tsx
++++ b/apps/web/src/features/url-intake/url-intake-card.tsx
+@@ -1,20 +1,28 @@
+-import { StatusCard } from '../../shared/components/status-card';
++import { ProcessingStatusStrip } from '../generation-jobs/processing-status-strip';
++import { useGenerationJobPolling } from '../generation-jobs/use-generation-job-polling';
++import { UrlIntakeBar } from './url-intake-bar';
+ 
+ export function UrlIntakeCard() {
++  const { jobId, currentStatus, errorMessage, startTracking, retry } =
++    useGenerationJobPolling();
++
+   return (
+-    <section className="workspace-grid" aria-label="Bootstrap workspace">
+-      <StatusCard
+-        title="apps/web"
+-        body="Entrada React + TypeScript com shell inicial, layout e espaco reservado para features."
+-      />
+-      <StatusCard
+-        title="apps/api"
+-        body="API NestJS 11 com Fastify e endpoint /health no contrato REST padronizado."
+-      />
+-      <StatusCard
+-        title="libs/*"
+-        body="Domain, application, infrastructure e contracts separados desde a fundacao."
+-      />
++    <section className="url-intake-card" aria-label="Entrada de URL de origem">
++      <p className="url-intake-lead">
++        Cole a URL de um video do YouTube para iniciar a geracao da cifra inicial.
++      </p>
++      <p className="url-intake-note">
++        Dedilhado e tablatura aparecem apenas quando houver confianca suficiente.
++      </p>
++      <UrlIntakeBar onJobCreated={startTracking} />
++      {jobId && currentStatus ? (
++        <ProcessingStatusStrip
++          errorMessage={errorMessage}
++          jobId={jobId}
++          onRetry={retry}
++          status={currentStatus}
++        />
++      ) : null}
+     </section>
+   );
+ }
+diff --git a/libs/contracts/src/index.ts b/libs/contracts/src/index.ts
+index 2e8b3dd..04ce06f 100644
+--- a/libs/contracts/src/index.ts
++++ b/libs/contracts/src/index.ts
+@@ -1,2 +1 @@
+ export * from './lib/contracts';
+-export * from './lib/health-response';
+diff --git a/libs/contracts/src/lib/contracts.ts b/libs/contracts/src/lib/contracts.ts
+index 035231b..218bf2d 100644
+--- a/libs/contracts/src/lib/contracts.ts
++++ b/libs/contracts/src/lib/contracts.ts
+@@ -1 +1,66 @@
++import type { ConfidenceState } from './common/confidence-state';
++import type { GenerationJobStatusDto } from './generation-jobs/generation-job-status.dto';
++
++export { confidenceStates, isConfidenceState } from './common/confidence-state';
++export type { ConfidenceState } from './common/confidence-state';
++export {
++  extractYoutubeVideoId,
++  isSupportedSourceUrl,
++  normalizeSourceUrl,
++} from './generation-jobs/source-url-validation';
++export { generationJobStatusValues } from './generation-jobs/generation-job-status.dto';
++export type { GenerationJobStatusDto } from './generation-jobs/generation-job-status.dto';
++
+ export const contracts = 'contracts';
++
++export type ApiErrorDetails = Record<string, unknown> | unknown[] | string | null;
++
++export type ApiErrorBody = {
++  code: string;
++  message: string;
++  details?: ApiErrorDetails;
++};
++
++export type ApiErrorResponse = {
++  error: ApiErrorBody;
++};
++
++export type ApiSuccessResponse<TData> = {
++  data: TData;
++};
++
++export type CreateGenerationJobRequest = {
++  sourceUrl: string;
++};
++
++export type CreateGenerationJobResponse = {
++  jobId: string;
++  status: GenerationJobStatusDto;
++};
++
++export type GenerationResultPayload = {
++  content: string;
++  metadata: {
++    title: string | null;
++    artist: string | null;
++    key: string | null;
++  };
++};
++
++export type GenerationJobStatusResponse = {
++  jobId: string;
++  status: GenerationJobStatusDto;
++  confidenceState: ConfidenceState | null;
++  sourceUrl: string;
++  failureReason: string | null;
++  result: GenerationResultPayload | null;
++  createdAt: string;
++  updatedAt: string;
++  completedAt: string | null;
++};
++
++export type HealthResponse = {
++  data: {
++    status: 'ok';
++  };
++};
+diff --git "a/J:\\CifraUP\\_bmad-output\\implementation-artifacts\\1-5-criar-e-rastrear-o-generation-job.md" "b/J:\\CifraUP\\_bmad-output\\implementation-artifacts\\1-5-criar-e-rastrear-o-generation-job.md"
+new file mode 100644
+index 0000000..cabb981
+--- /dev/null
++++ "b/J:\\CifraUP\\_bmad-output\\implementation-artifacts\\1-5-criar-e-rastrear-o-generation-job.md"
+@@ -0,0 +1,298 @@
++# Story 1.5: Criar e rastrear o GenerationJob
++
++Status: review
++
++## Story
++
++Como usuario que iniciou a geracao,  
++Quero que o sistema crie um job rastreavel de processamento,  
++Para que eu possa acompanhar o andamento ate a cifra ficar pronta.
++
++## Acceptance Criteria
++
++1. Dado uma URL valida enviada pelo frontend, quando o backend recebe a solicitacao, entao ele deve criar um `GenerationJob` com estado inicial `pending` e deve persistir a referencia minima da origem associada ao job e deve retornar um `jobId` e o estado inicial ao frontend no formato padronizado da API.
++2. Dado um `GenerationJob` existente, quando o frontend consultar o status por polling, entao o backend deve retornar o estado atual do job e deve suportar pelo menos os estados `pending`, `processing`, `completed`, `completed_with_review` e `failed`.
++3. Dado que a consulta de status falhe temporariamente, quando o frontend tentar atualizar o andamento do job, entao a API deve retornar erro padronizado e a falha nao deve invalidar o `jobId` ja emitido.
++
++## Tasks / Subtasks
++
++- [x] Implementar orquestracao inicial de criacao do job no backend (AC: 1)
++  - [x] Criar use case em `libs/application` para receber `sourceUrl`, reutilizar a validacao da 1.4 e orquestrar `SongReferenceRepository` + `GenerationJobRepository`.
++  - [x] Reutilizar `SongReference` existente por `sourceUrl` quando aplicavel ou criar uma nova referencia minima quando nao existir.
++  - [x] Criar `GenerationJob` com estado inicial `pending`, sem antecipar processamento real nem `GenerationResult`.
++  - [x] Traduzir erros previsiveis de persistencia para envelopes HTTP coerentes, sem vazar erro cru do Prisma.
++- [x] Conectar o use case ao modulo `generation-jobs` da API (AC: 1, 3)
++  - [x] Atualizar `POST /generation-jobs` para substituir o `501` por `201` com `{ data: { jobId, status } }`.
++  - [x] Preservar `400 validation_error` para `sourceUrl` invalida e usar erro padronizado para falhas operacionais.
++  - [x] Registrar a criacao do job com a observabilidade minima ja introduzida na 1.3.
++- [x] Expor consulta de status do job (AC: 2, 3)
++  - [x] Criar use case para buscar `GenerationJob` por `jobId` e compor o payload `GenerationJobStatusResponse`.
++  - [x] Atualizar `GET /generation-jobs/:jobId` para retornar `200` com `jobId`, `status`, `sourceUrl`, `failureReason`, `result`, `confidenceState`, `createdAt`, `updatedAt` e `completedAt`.
++  - [x] Retornar erro padronizado quando o `jobId` nao existir ou quando o identificador for invalido, sem quebrar a API com `500`.
++- [x] Integrar o frontend ao novo contrato de job rastreavel (AC: 1, 2, 3)
++  - [x] Atualizar o cliente `submitGenerationJob()` para aceitar resposta de sucesso real do backend.
++  - [x] Criar camada inicial de polling em `apps/web/src/features/generation-jobs/` separada do estado local da URL.
++  - [x] Fazer a Home iniciar o job, armazenar `jobId` e consultar `GET /generation-jobs/:jobId` sem redirecionar ainda para o editor.
++  - [x] Tratar falha temporaria de polling com erro contextual e possibilidade de nova tentativa, preservando o `jobId`.
++- [x] Introduzir a base visual do acompanhamento de status (AC: 2, 3)
++  - [x] Criar um `Processing Status Strip` minimo com estado atual e mensagem curta, sem antecipar a experiencia completa da 1.7.
++  - [x] Mapear pelo menos os estados `pending`, `processing`, `completed`, `completed_with_review` e `failed` para copy consistente com a UX.
++  - [x] Garantir anuncio acessivel das mudancas de estado sem ruido excessivo.
++- [x] Validar regressao e qualidade (AC: 1, 2, 3)
++  - [x] TDD real nas camadas `application`, `api` e `web`.
++  - [x] Cobrir `POST /generation-jobs` com `201`, `400` e falha operacional.
++  - [x] Cobrir `GET /generation-jobs/:jobId` com `200`, `404`/`400` e erro padronizado.
++  - [x] Rodar `nx test domain`, `nx test contracts`, `nx test application`, `nx test infrastructure`, `nx test api`, `nx test web`, `nx run api-e2e:e2e`, `nx build api`, `nx build web`.
++
++## Dev Notes
++
++### Contexto da historia
++
++- Esta historia e a ponte entre a URL validada da 1.4 e o fluxo assíncrono completo que culmina na entrega da cifra em 1.7.
++- O principal objetivo aqui nao e gerar conteudo musical ainda; e introduzir o identificador do job, persistir o estado inicial e permitir polling consistente.
++- O risco principal e misturar responsabilidades de 1.5 com 1.6/1.7: esta historia nao deve produzir `GenerationResult`, abrir editor automaticamente nem implementar pipeline real de geracao.
++
++### Inteligencia das historias anteriores
++
++**Historia 1.2**
++- Persistencia Prisma ja esta pronta para `SongReference`, `GenerationJob` e `GenerationResult`.
++- Repositorios Prisma ja existem em `libs/infrastructure/src/lib/persistence/prisma/repositories/`.
++- A review da 1.2 adicionou migration inicial e corrigiu consistencia de `GenerationJob` na transicao de status.
++
++**Historia 1.3**
++- Contratos iniciais da API e envelope padronizado ja existem em `libs/contracts`.
++- `GenerationJobsModule` e `ApiExceptionFilter` ja estao ativos.
++- `GenerationJobLogger` ja registra criacao e atualizacao de status nos repositorios.
++
++**Historia 1.4**
++- `POST /generation-jobs` ja valida `sourceUrl` client/server e hoje ainda devolve `501`.
++- A Home ja tem `UrlIntakeBar`, cliente HTTP e estado local separados do job.
++- A review da 1.4 corrigiu type guards do backend, rejeicao de pseudo-schemes, estado stale no submit e foco visivel no CTA.
++
++### Estado atual relevante do codigo
++
++**`apps/api/src/app/modules/generation-jobs/generation-jobs.controller.ts`**
++- Hoje: `POST` valida a URL e retorna `501`; `GET :jobId` tambem retorna `501`.
++- Mudanca esperada: ligar ambos aos use cases reais desta historia, mantendo o envelope padronizado e sem introduzir Prisma no controller.
++
++**`libs/infrastructure/src/lib/persistence/prisma/repositories/prisma-song-reference.repository.ts`**
++- Ja permite `findBySourceUrl()` e `create()`.
++- Usar isso para evitar duplicar `SongReference` desnecessariamente quando a mesma URL voltar a ser enviada.
++
++**`libs/infrastructure/src/lib/persistence/prisma/repositories/prisma-generation-job.repository.ts`**
++- Ja cria job, busca por `id` e atualiza status.
++- O repositorio ja dispara `GenerationJobLogger` em criacao e update; esta historia deve aproveitar isso, nao duplicar log no controller.
++
++**`libs/contracts/src/lib/generation-jobs/create-generation-job-response.ts`**
++- Ja define `{ jobId, status }`.
++- O `POST` deve passar a retornar exatamente esse shape dentro de `{ data: ... }`.
++
++**`libs/contracts/src/lib/generation-jobs/generation-job-status-response.ts`**
++- Ja define o payload completo esperado para polling.
++- Esta historia deve preencher os campos suportados hoje e manter `result`/`confidenceState` como `null` ate a 1.6/1.7.
++
++### Guardrails de implementacao
++
++- `apps/web` continua proibido de importar `@cifraup/domain`; frontend usa apenas `@cifraup/contracts`.
++- Controllers Nest nao acessam Prisma nem repositórios concretos; wiring passa por `libs/application`.
++- `POST /generation-jobs` nesta historia passa de `501` para `201`, mas nao cria `GenerationResult` e nao inicia pipeline externo real.
++- `GET /generation-jobs/:jobId` sai do `501` para `200` quando encontrar job existente, mantendo shape compatível com as proximas historias.
++- Falhas de consulta/persistencia devem virar erro padronizado (`{ error }`) e nao exception cru do banco.
++- Polling no frontend deve ficar em estado separado da URL; nao regredir a separacao introduzida na 1.4.
++- O `Processing Status Strip` deve ser minimo: nao virar editor, nao antecipar navegação para 1.7.
++
++### Escopo explicito 1.5 vs 1.6 vs 1.7
++
++| Entrega | 1.5 | 1.6 | 1.7 |
++|---------|-----|-----|-----|
++| Criar `SongReference` / `GenerationJob` | Sim | — | — |
++| Retornar `jobId` no `POST /generation-jobs` | Sim | — | — |
++| `GET /generation-jobs/:jobId` com polling | Sim | Sim | Sim |
++| Persistir `GenerationResult` | Nao | Sim | — |
++| Processamento real da cifra | Nao | Sim | — |
++| `confidenceState` e `result` preenchidos | Base nula | Sim | Sim |
++| `Processing Status Strip` minimo | Sim | Sim | Sim |
++| Abrir editor com cifra | Nao | Nao | Sim |
++
++### Estrutura alvo sugerida
++
++```text
++libs/application/src/lib/generation-jobs/
++  create-generation-job.use-case.ts
++  create-generation-job.use-case.spec.ts
++  get-generation-job-status.use-case.ts
++  get-generation-job-status.use-case.spec.ts
++apps/api/src/app/modules/generation-jobs/
++  generation-jobs.controller.ts
++  generation-jobs.controller.spec.ts
++apps/web/src/features/generation-jobs/
++  processing-status-strip.tsx
++  processing-status-strip.spec.tsx
++  use-generation-job-polling.ts
++apps/web/src/features/url-intake/
++  use-url-intake.ts
++apps/web/src/shared/lib/
++  generation-jobs-api.ts
++```
++
++### UX e produto
++
++**Referencia:** `ux-design-specification.md` (`Processing Status Strip`) e PRD do MVP.
++
++**Processing Status Strip deve conter:**
++- estado atual do job;
++- mensagem curta e tranquilizadora;
++- possibilidade de retry quando falhar;
++- anuncio acessivel de mudanca de estado.
++
++**Estados minimos mapeados:**
++- `pending`: preparando sua geracao
++- `processing`: gerando sua cifra inicial
++- `completed`: cifra pronta
++- `completed_with_review`: cifra pronta com revisao recomendada
++- `failed`: nao foi possivel concluir a geracao
++
++**Importante:** nesta historia a UX de polling pode permanecer na Home; a transicao para o editor fica para a 1.7.
++
++### Contratos e comportamento esperado
++
++**POST /generation-jobs**
++```http
++POST /generation-jobs
++Content-Type: application/json
++
++{ "sourceUrl": "https://www.youtube.com/watch?v=dQw4w9WgXcQ" }
++```
++
++**Sucesso**
++```http
++HTTP/1.1 201 Created
++
++{
++  "data": {
++    "jobId": "<uuid>",
++    "status": "pending"
++  }
++}
++```
++
++**GET /generation-jobs/:jobId**
++```http
++HTTP/1.1 200 OK
++
++{
++  "data": {
++    "jobId": "<uuid>",
++    "status": "pending",
++    "confidenceState": null,
++    "sourceUrl": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
++    "failureReason": null,
++    "result": null,
++    "createdAt": "2026-06-23T00:00:00.000Z",
++    "updatedAt": "2026-06-23T00:00:00.000Z",
++    "completedAt": null
++  }
++}
++```
++
++### Testing Requirements
++
++- `application`: testar criacao do job, reutilizacao/criacao de `SongReference`, e composicao do payload de status.
++- `api`: testar `201`, `400`, `404`/`400` de `jobId`, e envelope de erro padronizado.
++- `web`: testar submissao com sucesso real, armazenamento de `jobId`, polling e renderizacao do `Processing Status Strip`.
++- `infrastructure`: garantir que os repositórios suportam o fluxo usado pelos use cases desta historia sem regressao.
++- `api-e2e`: smoke de criacao e consulta do job sem depender de pipeline real.
++
++### Library / Framework Requirements
++
++- NestJS 11 + Fastify 5; sem Express.
++- Prisma 7 + PostgreSQL ja configurados; reusar migration existente e acrescentar novas apenas se o schema mudar.
++- Sem React Query/Zustand/WebSocket nesta historia.
++- Se precisar de timer no frontend, usar `setInterval`/`clearInterval` com cleanup claro e teste cobrindo cancelamento.
++
++## Architecture Compliance
++
++- `domain` continua puro.
++- `application` orquestra repositorios e mapeia payloads.
++- `infrastructure` continua dono do Prisma.
++- `apps/api` expoe HTTP e wire DI.
++- `apps/web` separa input/polling/renderizacao.
++
++## Project Structure Notes
++
++- A feature `generation-jobs` no frontend passa a existir nesta historia para abrigar polling e status strip; nao misturar isso dentro de `url-intake` alem do disparo inicial.
++- Nao remova o comportamento validado da 1.4; a Home continua sendo o ponto de entrada.
++- Se for necessario adicionar providers/tokens em `libs/application`, preserve o padrao ja usado na persistencia.
++
++## Git Intelligence Summary
++
++- O working tree contem implementacoes das stories 1.2, 1.3 e 1.4 ainda nao consolidadas em commit.
++- O ultimo commit consolidado continua `6af3ae1 storie 1`; portanto, esta historia compoe sobre uma base local rica em mudancas nao commitadas.
++- O review da 1.4 ja estabilizou validacao de URL, CTA e cliente HTTP; evite desfazer esses ajustes.
++
++## References
++
++- `_bmad-output/planning-artifacts/epics.md` - Epic 1 / Historia 1.5
++- `_bmad-output/planning-artifacts/architecture.md` - boundaries, job model, polling, API patterns
++- `_bmad-output/planning-artifacts/ux-design-specification.md` - Processing Status Strip
++- `_bmad-output/project-context.md` - regras de stack, testing e anti-patterns
++- `_bmad-output/implementation-artifacts/1-4-permitir-entrada-de-url-e-validacao-inicial.md`
++- `_bmad-output/implementation-artifacts/1-3-definir-contratos-iniciais-da-api-e-observabilidade-minima-do-fluxo-principal.md`
++- `_bmad-output/implementation-artifacts/1-2-configurar-persistencia-inicial-do-fluxo-de-geracao.md`
++
++## Dev Agent Record
++
++### Agent Model Used
++
++GPT-5 Codex
++
++### Debug Log References
++
++- Story 1.5 criada automaticamente a partir da primeira entrada `backlog` do sprint apos fechamento da 1.4.
++- Contexto consolidado a partir de `epics.md`, `architecture.md`, `project-context.md`, `ux-design-specification.md` e das stories 1.2, 1.3 e 1.4.
++
++### Completion Notes List
++
++- Ultimate context engine analysis completed - comprehensive developer guide created.
++- Use cases de criacao e consulta de `GenerationJob` entregues em `libs/application`, com reutilizacao de `SongReference`, validacao compartilhada de URL e mapeamento de erros de persistencia/lookup.
++- `POST /generation-jobs` e `GET /generation-jobs/:jobId` sairam de `501` para fluxo real no modulo Nest, mantendo envelope padronizado e cobrindo `201`, `400`, `404` e `500` operacional.
++- Home integrada ao polling inicial com `Processing Status Strip`, preservando o `jobId` em falhas temporarias e oferecendo `retry` sem misturar estado da URL com estado do job.
++- A superficie publica de `@cifraup/contracts` foi consolidada em `lib/contracts.ts` para estabilizar `nx build api` e `nx build web` com os novos contratos desta story.
++- Validacoes executadas com sucesso: `nx run-many -t test -p domain,contracts,application,infrastructure,api,web --skipNxCache`, `nx run api-e2e:e2e --skipNxCache`, `nx build api --skipNxCache`, `nx build web --skipNxCache`.
++
++### File List
++
++- `_bmad-output/implementation-artifacts/1-5-criar-e-rastrear-o-generation-job.md`
++- `_bmad-output/implementation-artifacts/sprint-status.yaml`
++- `apps/api-e2e/jest.config.cts`
++- `apps/api-e2e/project.json`
++- `apps/api-e2e/src/api/api.spec.ts`
++- `apps/api/src/app/config/swagger.spec.ts`
++- `apps/api/src/app/modules/generation-jobs/generation-jobs.controller.spec.ts`
++- `apps/api/src/app/modules/generation-jobs/generation-jobs.controller.ts`
++- `apps/api/src/app/modules/generation-jobs/generation-jobs.module.ts`
++- `apps/web/src/features/generation-jobs/processing-status-strip.spec.tsx`
++- `apps/web/src/features/generation-jobs/processing-status-strip.tsx`
++- `apps/web/src/features/generation-jobs/use-generation-job-polling.spec.ts`
++- `apps/web/src/features/generation-jobs/use-generation-job-polling.ts`
++- `apps/web/src/features/url-intake/url-intake-bar.spec.tsx`
++- `apps/web/src/features/url-intake/url-intake-bar.tsx`
++- `apps/web/src/features/url-intake/url-intake-card.spec.tsx`
++- `apps/web/src/features/url-intake/url-intake-card.tsx`
++- `apps/web/src/features/url-intake/use-url-intake.ts`
++- `apps/web/src/shared/lib/api-client.spec.ts`
++- `apps/web/src/shared/lib/api-client.ts`
++- `apps/web/src/shared/lib/generation-jobs-api.spec.ts`
++- `apps/web/src/shared/lib/generation-jobs-api.ts`
++- `libs/application/src/lib/generation-jobs/create-generation-job.use-case.spec.ts`
++- `libs/application/src/lib/generation-jobs/create-generation-job.use-case.ts`
++- `libs/application/src/lib/generation-jobs/get-generation-job-status.use-case.spec.ts`
++- `libs/application/src/lib/generation-jobs/get-generation-job-status.use-case.ts`
++- `libs/application/src/lib/generation-jobs/index.ts`
++- `libs/contracts/src/index.ts`
++- `libs/contracts/src/lib/contracts.ts`
++
++## Change Log
++
++- 2026-06-23: story 1.5 criada com contexto de persistencia, contratos HTTP, polling inicial e guardrails de escopo contra 1.6/1.7.
++- 2026-06-23: implementados os use cases de criacao/consulta de `GenerationJob`, integracao HTTP no Nest, polling inicial na Home, smoke `api-e2e` in-process e consolidacao do barrel publico de `@cifraup/contracts` para estabilizar os builds Nx.
+diff --git "a/J:\\CifraUP\\apps\\api\\src\\app\\config\\swagger.spec.ts" "b/J:\\CifraUP\\apps\\api\\src\\app\\config\\swagger.spec.ts"
+new file mode 100644
+index 0000000..b273df9
+--- /dev/null
++++ "b/J:\\CifraUP\\apps\\api\\src\\app\\config\\swagger.spec.ts"
+@@ -0,0 +1,36 @@
++import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
++import {
++  FastifyAdapter,
++  NestFastifyApplication,
++} from '@nestjs/platform-fastify';
++import { Test } from '@nestjs/testing';
++import { AppModule } from '../app.module';
++
++describe('Swagger configuration', () => {
++  it('should expose generation job and health paths in the OpenAPI document', async () => {
++    process.env.DATABASE_URL ??=
++      'postgresql://postgres:postgres@localhost:5432/cifraup?schema=public';
++
++    const moduleRef = await Test.createTestingModule({
++      imports: [AppModule],
++    }).compile();
++
++    const app = moduleRef.createNestApplication<NestFastifyApplication>(
++      new FastifyAdapter()
++    );
++    await app.init();
++
++    const document = SwaggerModule.createDocument(
++      app,
++      new DocumentBuilder().setTitle('CifraUP API').setVersion('1.0').build()
++    );
++
++    expect(document.paths['/health']).toBeDefined();
++    expect(document.paths['/generation-jobs']).toBeDefined();
++    expect(document.paths['/generation-jobs/{jobId}']).toBeDefined();
++    expect(document.paths['/generation-jobs'].post?.responses?.['201']).toBeDefined();
++    expect(document.paths['/generation-jobs/{jobId}'].get?.responses?.['200']).toBeDefined();
++
++    await app.close();
++  });
++});
+diff --git "a/J:\\CifraUP\\apps\\api\\src\\app\\modules\\generation-jobs\\generation-jobs.controller.spec.ts" "b/J:\\CifraUP\\apps\\api\\src\\app\\modules\\generation-jobs\\generation-jobs.controller.spec.ts"
+new file mode 100644
+index 0000000..2d27aee
+--- /dev/null
++++ "b/J:\\CifraUP\\apps\\api\\src\\app\\modules\\generation-jobs\\generation-jobs.controller.spec.ts"
+@@ -0,0 +1,137 @@
++import {
++  BadRequestException,
++  InternalServerErrorException,
++  NotFoundException,
++} from '@nestjs/common';
++import {
++  CreateGenerationJobUseCase,
++  GenerationJobNotFoundError,
++  GenerationJobPersistenceError,
++  GenerationJobStatusLookupError,
++  GetGenerationJobStatusUseCase,
++  InvalidGenerationJobIdError,
++  InvalidSourceUrlError,
++} from '@cifraup/application';
++import { GenerationJobsController } from './generation-jobs.controller';
++
++describe('GenerationJobsController', () => {
++  const createGenerationJobUseCase = {
++    execute: jest.fn(),
++  } as unknown as CreateGenerationJobUseCase;
++  const getGenerationJobStatusUseCase = {
++    execute: jest.fn(),
++  } as unknown as GetGenerationJobStatusUseCase;
++  const controller = new GenerationJobsController(
++    createGenerationJobUseCase,
++    getGenerationJobStatusUseCase
++  );
++
++  beforeEach(() => {
++    jest.clearAllMocks();
++  });
++
++  it('should reject missing sourceUrl with BadRequestException', async () => {
++    jest
++      .spyOn(createGenerationJobUseCase, 'execute')
++      .mockRejectedValue(new InvalidSourceUrlError());
++
++    await expect(controller.submitGenerationJob({} as never)).rejects.toThrow(
++      BadRequestException
++    );
++  });
++
++  it('should reject invalid source URLs with BadRequestException', async () => {
++    jest
++      .spyOn(createGenerationJobUseCase, 'execute')
++      .mockRejectedValue(new InvalidSourceUrlError());
++
++    await expect(
++      controller.submitGenerationJob({
++        sourceUrl: null,
++      } as never)
++    ).rejects.toThrow(BadRequestException);
++  });
++
++  it('should return 201 payload when the job is created', async () => {
++    jest.spyOn(createGenerationJobUseCase, 'execute').mockResolvedValue({
++      jobId: '550e8400-e29b-41d4-a716-446655440000',
++      status: 'pending',
++    });
++
++    await expect(
++      controller.submitGenerationJob({
++        sourceUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
++      })
++    ).resolves.toEqual({
++      data: {
++        jobId: '550e8400-e29b-41d4-a716-446655440000',
++        status: 'pending',
++      },
++    });
++  });
++
++  it('should map persistence failures to internal server error', async () => {
++    jest
++      .spyOn(createGenerationJobUseCase, 'execute')
++      .mockRejectedValue(new GenerationJobPersistenceError());
++
++    await expect(
++      controller.submitGenerationJob({
++        sourceUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
++      })
++    ).rejects.toThrow(InternalServerErrorException);
++  });
++
++  it('should return the polling payload for an existing job', async () => {
++    jest.spyOn(getGenerationJobStatusUseCase, 'execute').mockResolvedValue({
++      jobId: '550e8400-e29b-41d4-a716-446655440000',
++      status: 'pending',
++      confidenceState: null,
++      sourceUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
++      failureReason: null,
++      result: null,
++      createdAt: '2026-06-23T00:00:00.000Z',
++      updatedAt: '2026-06-23T00:00:00.000Z',
++      completedAt: null,
++    });
++
++    await expect(
++      controller.getGenerationJobStatus('550e8400-e29b-41d4-a716-446655440000')
++    ).resolves.toMatchObject({
++      data: {
++        jobId: '550e8400-e29b-41d4-a716-446655440000',
++        status: 'pending',
++      },
++    });
++  });
++
++  it('should map invalid jobId to BadRequestException', async () => {
++    jest
++      .spyOn(getGenerationJobStatusUseCase, 'execute')
++      .mockRejectedValue(new InvalidGenerationJobIdError());
++
++    await expect(controller.getGenerationJobStatus('job-1')).rejects.toThrow(
++      BadRequestException
++    );
++  });
++
++  it('should map missing job to NotFoundException', async () => {
++    jest
++      .spyOn(getGenerationJobStatusUseCase, 'execute')
++      .mockRejectedValue(new GenerationJobNotFoundError());
++
++    await expect(
++      controller.getGenerationJobStatus('550e8400-e29b-41d4-a716-446655440000')
++    ).rejects.toThrow(NotFoundException);
++  });
++
++  it('should map lookup failure to InternalServerErrorException', async () => {
++    jest
++      .spyOn(getGenerationJobStatusUseCase, 'execute')
++      .mockRejectedValue(new GenerationJobStatusLookupError());
++
++    await expect(
++      controller.getGenerationJobStatus('550e8400-e29b-41d4-a716-446655440000')
++    ).rejects.toThrow(InternalServerErrorException);
++  });
++});
+diff --git "a/J:\\CifraUP\\apps\\api\\src\\app\\modules\\generation-jobs\\generation-jobs.controller.ts" "b/J:\\CifraUP\\apps\\api\\src\\app\\modules\\generation-jobs\\generation-jobs.controller.ts"
+new file mode 100644
+index 0000000..66faf4a
+--- /dev/null
++++ "b/J:\\CifraUP\\apps\\api\\src\\app\\modules\\generation-jobs\\generation-jobs.controller.ts"
+@@ -0,0 +1,134 @@
++import {
++  BadRequestException,
++  Body,
++  Controller,
++  Get,
++  InternalServerErrorException,
++  NotFoundException,
++  Param,
++  Post,
++} from '@nestjs/common';
++import {
++  ApiOperation,
++  ApiResponse,
++  ApiTags,
++} from '@nestjs/swagger';
++import {
++  CreateGenerationJobUseCase,
++  GenerationJobNotFoundError,
++  GenerationJobPersistenceError,
++  GenerationJobStatusLookupError,
++  GetGenerationJobStatusUseCase,
++  InvalidSourceUrlError,
++  InvalidGenerationJobIdError,
++} from '@cifraup/application';
++import type { ApiSuccessResponse } from '@cifraup/contracts';
++import type { CreateGenerationJobResponse } from '@cifraup/contracts';
++import type { GenerationJobStatusResponse } from '@cifraup/contracts';
++
++import { ApiErrorResponseDto } from './dto/api-envelope.dto';
++import {
++  CreateGenerationJobSuccessResponseDto,
++  GenerationJobStatusSuccessResponseDto,
++} from './dto/api-envelope.dto';
++import { CreateGenerationJobRequestDto } from './dto/create-generation-job-request.dto';
++
++@ApiTags('generation-jobs')
++@Controller('generation-jobs')
++export class GenerationJobsController {
++  constructor(
++    private readonly createGenerationJobUseCase: CreateGenerationJobUseCase,
++    private readonly getGenerationJobStatusUseCase: GetGenerationJobStatusUseCase
++  ) {}
++
++  @Post()
++  @ApiOperation({
++    summary: 'Iniciar geracao a partir de uma URL de origem',
++    description:
++      'Recebe a URL do YouTube, valida o formato suportado, persiste a referencia minima da origem e cria um GenerationJob inicial em estado pending.',
++  })
++  @ApiResponse({
++    status: 400,
++    type: ApiErrorResponseDto,
++    description: 'URL de origem invalida ou nao suportada',
++  })
++  @ApiResponse({
++    status: 201,
++    type: CreateGenerationJobSuccessResponseDto,
++    description: 'Generation job criado com sucesso',
++  })
++  async submitGenerationJob(
++    @Body() body: CreateGenerationJobRequestDto
++  ): Promise<ApiSuccessResponse<CreateGenerationJobResponse>> {
++    try {
++      return {
++        data: await this.createGenerationJobUseCase.execute(body?.sourceUrl),
++      };
++    } catch (error) {
++      if (error instanceof InvalidSourceUrlError) {
++        throw new BadRequestException({
++          message: error.message,
++          details: { sourceUrl: 'must be a valid YouTube URL' },
++        });
++      }
++
++      if (error instanceof GenerationJobPersistenceError) {
++        throw new InternalServerErrorException(
++          'Generation job could not be created'
++        );
++      }
++
++      throw error;
++    }
++  }
++
++  @Get(':jobId')
++  @ApiOperation({
++    summary: 'Consultar status do GenerationJob',
++    description:
++      'Retorna o estado atual do job e os campos base do contrato de polling do frontend.',
++  })
++  @ApiResponse({
++    status: 200,
++    type: GenerationJobStatusSuccessResponseDto,
++    description: 'Status atual do generation job',
++  })
++  @ApiResponse({
++    status: 400,
++    type: ApiErrorResponseDto,
++    description: 'jobId invalido',
++  })
++  @ApiResponse({
++    status: 404,
++    type: ApiErrorResponseDto,
++    description: 'Generation job nao encontrado',
++  })
++  async getGenerationJobStatus(
++    @Param('jobId') jobId: string
++  ): Promise<ApiSuccessResponse<GenerationJobStatusResponse>> {
++    try {
++      return {
++        data: await this.getGenerationJobStatusUseCase.execute(jobId),
++      };
++    } catch (error) {
++      if (error instanceof InvalidGenerationJobIdError) {
++        throw new BadRequestException({
++          message: error.message,
++          details: { jobId: 'must be a valid UUID' },
++        });
++      }
++
++      if (error instanceof GenerationJobNotFoundError) {
++        throw new NotFoundException(error.message);
++      }
++
++      if (error instanceof GenerationJobStatusLookupError) {
++        throw new InternalServerErrorException(
++          'Generation job status could not be retrieved'
++        );
++      }
++
++      throw error;
++    }
++  }
++}
+diff --git "a/J:\\CifraUP\\apps\\api\\src\\app\\modules\\generation-jobs\\generation-jobs.module.ts" "b/J:\\CifraUP\\apps\\api\\src\\app\\modules\\generation-jobs\\generation-jobs.module.ts"
+new file mode 100644
+index 0000000..0e01acc
+--- /dev/null
++++ "b/J:\\CifraUP\\apps\\api\\src\\app\\modules\\generation-jobs\\generation-jobs.module.ts"
+@@ -0,0 +1,35 @@
++import { Module } from '@nestjs/common';
++import {
++  CreateGenerationJobUseCase,
++  generationJobRepositoryToken,
++  GetGenerationJobStatusUseCase,
++  songReferenceRepositoryToken,
++} from '@cifraup/application';
++import { PrismaPersistenceModule } from '@cifraup/infrastructure';
++import { GenerationJobsController } from './generation-jobs.controller';
++
++@Module({
++  imports: [PrismaPersistenceModule],
++  controllers: [GenerationJobsController],
++  providers: [
++    {
++      provide: CreateGenerationJobUseCase,
++      useFactory: (songReferenceRepository, generationJobRepository) =>
++        new CreateGenerationJobUseCase(
++          songReferenceRepository,
++          generationJobRepository
++        ),
++      inject: [songReferenceRepositoryToken, generationJobRepositoryToken],
++    },
++    {
++      provide: GetGenerationJobStatusUseCase,
++      useFactory: (songReferenceRepository, generationJobRepository) =>
++        new GetGenerationJobStatusUseCase(
++          songReferenceRepository,
++          generationJobRepository
++        ),
++      inject: [songReferenceRepositoryToken, generationJobRepositoryToken],
++    },
++  ],
++})
++export class GenerationJobsModule {}
+diff --git "a/J:\\CifraUP\\apps\\web\\src\\features\\generation-jobs\\processing-status-strip.spec.tsx" "b/J:\\CifraUP\\apps\\web\\src\\features\\generation-jobs\\processing-status-strip.spec.tsx"
+new file mode 100644
+index 0000000..95373ca
+--- /dev/null
++++ "b/J:\\CifraUP\\apps\\web\\src\\features\\generation-jobs\\processing-status-strip.spec.tsx"
+@@ -0,0 +1,37 @@
++import { fireEvent, render, screen } from '@testing-library/react';
++import { vi } from 'vitest';
++
++import { ProcessingStatusStrip } from './processing-status-strip';
++
++describe('ProcessingStatusStrip', () => {
++  it('should render the current job status copy', () => {
++    render(
++      <ProcessingStatusStrip
++        errorMessage={null}
++        jobId="job-1"
++        onRetry={() => undefined}
++        status="pending"
++      />
++    );
++
++    expect(screen.getByText(/Preparando sua geracao/i)).toBeTruthy();
++    expect(screen.getByText(/Job job-1/i)).toBeTruthy();
++  });
++
++  it('should expose retry when polling fails', () => {
++    const onRetry = vi.fn();
++
++    render(
++      <ProcessingStatusStrip
++        errorMessage="Nao foi possivel atualizar o andamento da geracao. Tente novamente."
++        jobId="job-1"
++        onRetry={onRetry}
++        status="failed"
++      />
++    );
++
++    fireEvent.click(screen.getByRole('button', { name: /Tentar novamente/i }));
++
++    expect(onRetry).toHaveBeenCalledTimes(1);
++  });
++});
+diff --git "a/J:\\CifraUP\\apps\\web\\src\\features\\generation-jobs\\processing-status-strip.tsx" "b/J:\\CifraUP\\apps\\web\\src\\features\\generation-jobs\\processing-status-strip.tsx"
+new file mode 100644
+index 0000000..7250512
+--- /dev/null
++++ "b/J:\\CifraUP\\apps\\web\\src\\features\\generation-jobs\\processing-status-strip.tsx"
+@@ -0,0 +1,62 @@
++import type { GenerationJobStatusDto } from '@cifraup/contracts';
++
++const STATUS_COPY: Record<
++  GenerationJobStatusDto,
++  { title: string; message: string }
++> = {
++  pending: {
++    title: 'Preparando sua geracao',
++    message: 'Seu job foi criado e esta aguardando processamento.',
++  },
++  processing: {
++    title: 'Gerando sua cifra inicial',
++    message: 'Estamos processando a musica para montar a primeira versao.',
++  },
++  completed: {
++    title: 'Cifra pronta',
++    message: 'A primeira versao ficou pronta para a proxima etapa do fluxo.',
++  },
++  completed_with_review: {
++    title: 'Cifra pronta com revisao recomendada',
++    message: 'A cifra foi gerada, mas alguns trechos devem ser revisados com cuidado.',
++  },
++  failed: {
++    title: 'Nao foi possivel concluir a geracao',
++    message: 'O processamento falhou e voce pode tentar novamente.',
++  },
++};
++
++type ProcessingStatusStripProps = {
++  errorMessage: string | null;
++  jobId: string;
++  onRetry: () => void;
++  status: GenerationJobStatusDto;
++};
++
++export function ProcessingStatusStrip({
++  errorMessage,
++  jobId,
++  onRetry,
++  status,
++}: ProcessingStatusStripProps) {
++  const copy = STATUS_COPY[status];
++
++  return (
++    <section
++      className="processing-status-strip"
++      aria-live="polite"
++      aria-label="Andamento da geracao"
++    >
++      <div className="processing-status-copy">
++        <p className="processing-status-eyebrow">Job {jobId}</p>
++        <h2>{copy.title}</h2>
++        <p>{errorMessage ?? copy.message}</p>
++      </div>
++      {errorMessage ? (
++        <button className="processing-status-retry" type="button" onClick={onRetry}>
++          Tentar novamente
++        </button>
++      ) : null}
++    </section>
++  );
++}
+diff --git "a/J:\\CifraUP\\apps\\web\\src\\features\\generation-jobs\\use-generation-job-polling.spec.ts" "b/J:\\CifraUP\\apps\\web\\src\\features\\generation-jobs\\use-generation-job-polling.spec.ts"
+new file mode 100644
+index 0000000..17ece3b
+--- /dev/null
++++ "b/J:\\CifraUP\\apps\\web\\src\\features\\generation-jobs\\use-generation-job-polling.spec.ts"
+@@ -0,0 +1,142 @@
++import { act, renderHook } from '@testing-library/react';
++import { afterEach, describe, expect, it, vi } from 'vitest';
++
++import { ApiClientError } from '../../shared/lib/api-client';
++import { getGenerationJobStatus } from '../../shared/lib/generation-jobs-api';
++import { useGenerationJobPolling } from './use-generation-job-polling';
++
++vi.mock('../../shared/lib/generation-jobs-api', () => ({
++  getGenerationJobStatus: vi.fn(),
++}));
++
++const getGenerationJobStatusMock = vi.mocked(getGenerationJobStatus);
++
++describe('useGenerationJobPolling', () => {
++  afterEach(() => {
++    vi.clearAllMocks();
++    vi.useRealTimers();
++  });
++
++  it('should poll until a terminal status is returned', async () => {
++    vi.useFakeTimers();
++    getGenerationJobStatusMock
++      .mockResolvedValueOnce({
++        data: {
++          jobId: '550e8400-e29b-41d4-a716-446655440000',
++          status: 'pending',
++          confidenceState: null,
++          sourceUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
++          failureReason: null,
++          result: null,
++          createdAt: '2026-06-23T00:00:00.000Z',
++          updatedAt: '2026-06-23T00:00:00.000Z',
++          completedAt: null,
++        },
++      })
++      .mockResolvedValueOnce({
++        data: {
++          jobId: '550e8400-e29b-41d4-a716-446655440000',
++          status: 'processing',
++          confidenceState: null,
++          sourceUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
++          failureReason: null,
++          result: null,
++          createdAt: '2026-06-23T00:00:00.000Z',
++          updatedAt: '2026-06-23T00:00:03.000Z',
++          completedAt: null,
++        },
++      })
++      .mockResolvedValueOnce({
++        data: {
++          jobId: '550e8400-e29b-41d4-a716-446655440000',
++          status: 'completed',
++          confidenceState: null,
++          sourceUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
++          failureReason: null,
++          result: null,
++          createdAt: '2026-06-23T00:00:00.000Z',
++          updatedAt: '2026-06-23T00:00:06.000Z',
++          completedAt: '2026-06-23T00:00:06.000Z',
++        },
++      });
++
++    const { result } = renderHook(() => useGenerationJobPolling());
++
++    await act(async () => {
++      result.current.startTracking({
++        jobId: '550e8400-e29b-41d4-a716-446655440000',
++        status: 'pending',
++      });
++      await Promise.resolve();
++    });
++
++    expect(getGenerationJobStatusMock).toHaveBeenCalledTimes(1);
++    expect(result.current.currentStatus).toBe('pending');
++    expect(result.current.job?.sourceUrl).toBe(
++      'https://www.youtube.com/watch?v=dQw4w9WgXcQ'
++    );
++
++    await act(async () => {
++      await vi.advanceTimersByTimeAsync(3000);
++      await Promise.resolve();
++    });
++
++    expect(getGenerationJobStatusMock).toHaveBeenCalledTimes(2);
++    expect(result.current.currentStatus).toBe('processing');
++
++    await act(async () => {
++      await vi.advanceTimersByTimeAsync(3000);
++      await Promise.resolve();
++    });
++
++    expect(getGenerationJobStatusMock).toHaveBeenCalledTimes(3);
++    expect(result.current.currentStatus).toBe('completed');
++    expect(result.current.isPolling).toBe(false);
++  });
++
++  it('should preserve the jobId and allow retry after polling failure', async () => {
++    getGenerationJobStatusMock
++      .mockRejectedValueOnce(
++        new ApiClientError({
++          code: 'internal_error',
++          message: 'temporary failure',
++        })
++      )
++      .mockResolvedValueOnce({
++        data: {
++          jobId: '550e8400-e29b-41d4-a716-446655440000',
++          status: 'pending',
++          confidenceState: null,
++          sourceUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
++          failureReason: null,
++          result: null,
++          createdAt: '2026-06-23T00:00:00.000Z',
++          updatedAt: '2026-06-23T00:00:00.000Z',
++          completedAt: null,
++        },
++      });
++
++    const { result } = renderHook(() => useGenerationJobPolling());
++
++    await act(async () => {
++      result.current.startTracking({
++        jobId: '550e8400-e29b-41d4-a716-446655440000',
++        status: 'pending',
++      });
++      await Promise.resolve();
++    });
++
++    expect(result.current.errorMessage).toMatch(/Nao foi possivel atualizar/i);
++    expect(result.current.jobId).toBe('550e8400-e29b-41d4-a716-446655440000');
++    expect(result.current.isPolling).toBe(false);
++
++    await act(async () => {
++      result.current.retry();
++      await Promise.resolve();
++    });
++
++    expect(result.current.errorMessage).toBeNull();
++    expect(result.current.currentStatus).toBe('pending');
++    expect(result.current.isPolling).toBe(true);
++  });
++});
+diff --git "a/J:\\CifraUP\\apps\\web\\src\\features\\generation-jobs\\use-generation-job-polling.ts" "b/J:\\CifraUP\\apps\\web\\src\\features\\generation-jobs\\use-generation-job-polling.ts"
+new file mode 100644
+index 0000000..58f43fe
+--- /dev/null
++++ "b/J:\\CifraUP\\apps\\web\\src\\features\\generation-jobs\\use-generation-job-polling.ts"
+@@ -0,0 +1,121 @@
++import { useCallback, useEffect, useRef, useState } from 'react';
++import type {
++  CreateGenerationJobResponse,
++  GenerationJobStatusDto,
++  GenerationJobStatusResponse,
++} from '@cifraup/contracts';
++
++import { ApiClientError } from '../../shared/lib/api-client';
++import { getGenerationJobStatus } from '../../shared/lib/generation-jobs-api';
++
++const POLLING_ERROR_MESSAGE =
++  'Nao foi possivel atualizar o andamento da geracao. Tente novamente.';
++const TERMINAL_STATUSES = new Set<GenerationJobStatusDto>([
++  'completed',
++  'completed_with_review',
++  'failed',
++]);
++
++export function useGenerationJobPolling() {
++  const [jobId, setJobId] = useState<string | null>(null);
++  const [currentStatus, setCurrentStatus] =
++    useState<GenerationJobStatusDto | null>(null);
++  const [job, setJob] = useState<GenerationJobStatusResponse | null>(null);
++  const [errorMessage, setErrorMessage] = useState<string | null>(null);
++  const [isPolling, setIsPolling] = useState(false);
++  const jobIdRef = useRef<string | null>(null);
++  const requestVersionRef = useRef(0);
++
++  const fetchStatus = useCallback(async (targetJobId: string, requestVersion: number) => {
++    try {
++      const response = await getGenerationJobStatus(targetJobId);
++
++      if (
++        requestVersionRef.current !== requestVersion ||
++        jobIdRef.current !== targetJobId
++      ) {
++        return;
++      }
++
++      setJob(response.data);
++      setCurrentStatus(response.data.status);
++      setErrorMessage(null);
++
++      if (TERMINAL_STATUSES.has(response.data.status)) {
++        setIsPolling(false);
++      }
++    } catch (error) {
++      if (
++        requestVersionRef.current !== requestVersion ||
++        jobIdRef.current !== targetJobId
++      ) {
++        return;
++      }
++
++      if (error instanceof ApiClientError) {
++        setErrorMessage(POLLING_ERROR_MESSAGE);
++        setIsPolling(false);
++        return;
++      }
++
++      setErrorMessage(POLLING_ERROR_MESSAGE);
++      setIsPolling(false);
++    }
++  }, []);
++
++  const startTracking = useCallback(
++    (createdJob: CreateGenerationJobResponse) => {
++      const requestVersion = requestVersionRef.current + 1;
++      requestVersionRef.current = requestVersion;
++      jobIdRef.current = createdJob.jobId;
++      setJobId(createdJob.jobId);
++      setCurrentStatus(createdJob.status);
++      setJob(null);
++      setErrorMessage(null);
++      setIsPolling(true);
++      void fetchStatus(createdJob.jobId, requestVersion);
++    },
++    [fetchStatus]
++  );
++
++  const retry = useCallback(() => {
++    if (!jobIdRef.current) {
++      return;
++    }
++
++    const requestVersion = requestVersionRef.current + 1;
++    requestVersionRef.current = requestVersion;
++    setErrorMessage(null);
++    setIsPolling(true);
++    void fetchStatus(jobIdRef.current, requestVersion);
++  }, [fetchStatus]);
++
++  useEffect(() => {
++    if (!jobId || !currentStatus || !isPolling) {
++      return;
++    }
++
++    if (TERMINAL_STATUSES.has(currentStatus)) {
++      return;
++    }
++
++    const requestVersion = requestVersionRef.current;
++    const interval = window.setInterval(() => {
++      void fetchStatus(jobId, requestVersion);
++    }, 3000);
++
++    return () => {
++      window.clearInterval(interval);
++    };
++  }, [currentStatus, fetchStatus, isPolling, jobId]);
++
++  return {
++    jobId,
++    currentStatus,
++    job,
++    errorMessage,
++    isPolling,
++    startTracking,
++    retry,
++  };
++}
+diff --git "a/J:\\CifraUP\\apps\\web\\src\\features\\url-intake\\url-intake-bar.spec.tsx" "b/J:\\CifraUP\\apps\\web\\src\\features\\url-intake\\url-intake-bar.spec.tsx"
+new file mode 100644
+index 0000000..73d55ec
+--- /dev/null
++++ "b/J:\\CifraUP\\apps\\web\\src\\features\\url-intake\\url-intake-bar.spec.tsx"
+@@ -0,0 +1,101 @@
++import { fireEvent, render, screen, waitFor } from '@testing-library/react';
++import { afterEach, describe, expect, it, vi } from 'vitest';
++
++import { UrlIntakeBar } from './url-intake-bar';
++
++describe('UrlIntakeBar', () => {
++  afterEach(() => {
++    vi.restoreAllMocks();
++  });
++
++  it('should render the dominant URL field and primary CTA', () => {
++    render(<UrlIntakeBar />);
++
++    expect(screen.getByLabelText(/URL do YouTube/i)).toBeTruthy();
++    expect(screen.getByRole('button', { name: /Gerar cifra/i })).toBeTruthy();
++  });
++
++  it('should show inline validation errors without leaving the Home context', async () => {
++    render(<UrlIntakeBar />);
++
++    fireEvent.change(screen.getByLabelText(/URL do YouTube/i), {
++      target: { value: 'https://google.com' },
++    });
++    fireEvent.click(screen.getByRole('button', { name: /Gerar cifra/i }));
++
++    expect(
++      await screen.findByText(/Nao foi possivel validar a URL/i)
++    ).toBeTruthy();
++  });
++
++  it('should ignore stale submit responses after the user edits a new URL', async () => {
++    let resolveFetch: (() => void) | undefined;
++    const fetchMock = vi.fn().mockImplementation(
++      () =>
++        new Promise((resolve) => {
++          resolveFetch = () =>
++            resolve({
++              ok: false,
++              json: async () => ({
++                error: {
++                  code: 'not_implemented',
++                  message:
++                    'Generation job submission will be implemented in upcoming stories',
++                },
++              }),
++            });
++        })
++    );
++    vi.stubGlobal('fetch', fetchMock);
++
++    render(<UrlIntakeBar />);
++
++    const input = screen.getByLabelText(/URL do YouTube/i);
++    fireEvent.change(input, {
++      target: { value: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' },
++    });
++    fireEvent.click(screen.getByRole('button', { name: /Gerar cifra/i }));
++
++    fireEvent.change(input, {
++      target: { value: 'https://google.com' },
++    });
++    resolveFetch?.();
++
++    await waitFor(() => {
++      expect(fetchMock).toHaveBeenCalledTimes(1);
++    });
++
++    expect(
++      screen.queryByText(/URL valida\. A geracao completa sera habilitada na proxima etapa\./i)
++    ).toBeNull();
++  });
++
++  it('should call POST /generation-jobs for valid URLs', async () => {
++    const fetchMock = vi.fn().mockResolvedValue({
++      ok: true,
++      json: async () => ({
++        data: {
++          jobId: '550e8400-e29b-41d4-a716-446655440000',
++          status: 'pending',
++        },
++      }),
++    });
++    vi.stubGlobal('fetch', fetchMock);
++
++    render(<UrlIntakeBar />);
++
++    fireEvent.change(screen.getByLabelText(/URL do YouTube/i), {
++      target: { value: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' },
++    });
++    fireEvent.click(screen.getByRole('button', { name: /Gerar cifra/i }));
++
++    await waitFor(() => {
++      expect(fetchMock).toHaveBeenCalledWith(
++        '/generation-jobs',
++        expect.objectContaining({
++          method: 'POST',
++        })
++      );
++    });
++  });
++});
+diff --git "a/J:\\CifraUP\\apps\\web\\src\\features\\url-intake\\url-intake-bar.tsx" "b/J:\\CifraUP\\apps\\web\\src\\features\\url-intake\\url-intake-bar.tsx"
+new file mode 100644
+index 0000000..b312645
+--- /dev/null
++++ "b/J:\\CifraUP\\apps\\web\\src\\features\\url-intake\\url-intake-bar.tsx"
+@@ -0,0 +1,74 @@
++import { FormEvent, KeyboardEvent } from 'react';
++import type { CreateGenerationJobResponse } from '@cifraup/contracts';
++
++import { useUrlIntake } from './use-url-intake';
++
++type UrlIntakeBarProps = {
++  onJobCreated?: (job: CreateGenerationJobResponse) => void;
++};
++
++export function UrlIntakeBar({ onJobCreated }: UrlIntakeBarProps) {
++  const { value, status, errorMessage, infoMessage, handleChange, handleSubmit } =
++    useUrlIntake({ onJobCreated });
++  const errorId = 'url-intake-error';
++  const infoId = 'url-intake-info';
++  const isInvalid = status === 'invalid';
++  const describedBy = [
++    isInvalid ? errorId : null,
++    infoMessage ? infoId : null,
++  ]
++    .filter(Boolean)
++    .join(' ');
++
++  const onSubmit = (event: FormEvent<HTMLFormElement>) => {
++    event.preventDefault();
++    void handleSubmit();
++  };
++
++  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
++    if (event.key === 'Enter') {
++      event.preventDefault();
++      void handleSubmit();
++    }
++  };
++
++  return (
++    <form className="url-intake-bar" onSubmit={onSubmit} noValidate>
++      <label className="url-intake-label" htmlFor="source-url">
++        URL do YouTube
++      </label>
++      <div className="url-intake-controls">
++        <input
++          id="source-url"
++          className="url-intake-input"
++          type="url"
++          inputMode="url"
++          autoComplete="url"
++          placeholder="https://www.youtube.com/watch?v=..."
++          value={value}
++          aria-invalid={isInvalid}
++          aria-describedby={describedBy || undefined}
++          onChange={(event) => handleChange(event.target.value)}
++          onKeyDown={onKeyDown}
++        />
++        <button
++          className="url-intake-cta"
++          type="submit"
++          disabled={status === 'submitting'}
++        >
++          {status === 'submitting' ? 'Validando...' : 'Gerar cifra'}
++        </button>
++      </div>
++      {errorMessage ? (
++        <p id={errorId} className="url-intake-error" role="alert">
++          {errorMessage}
++        </p>
++      ) : null}
++      {infoMessage ? (
++        <p id={infoId} className="url-intake-info" aria-live="polite">
++          {infoMessage}
++        </p>
++      ) : null}
++    </form>
++  );
++}
+diff --git "a/J:\\CifraUP\\apps\\web\\src\\features\\url-intake\\url-intake-card.spec.tsx" "b/J:\\CifraUP\\apps\\web\\src\\features\\url-intake\\url-intake-card.spec.tsx"
+new file mode 100644
+index 0000000..d7e88a5
+--- /dev/null
++++ "b/J:\\CifraUP\\apps\\web\\src\\features\\url-intake\\url-intake-card.spec.tsx"
+@@ -0,0 +1,68 @@
++import { fireEvent, render, screen, waitFor } from '@testing-library/react';
++import { afterEach, describe, expect, it, vi } from 'vitest';
++
++import { UrlIntakeCard } from './url-intake-card';
++
++describe('UrlIntakeCard', () => {
++  afterEach(() => {
++    vi.restoreAllMocks();
++  });
++
++  it('should compose the intake bar with product copy', () => {
++    render(<UrlIntakeCard />);
++
++    expect(screen.getByLabelText(/URL do YouTube/i)).toBeTruthy();
++    expect(
++      screen.getByText(/Cole a URL de um video do YouTube/i)
++    ).toBeTruthy();
++  });
++
++  it('should render the processing status strip after the job is created', async () => {
++    const fetchMock = vi
++      .fn()
++      .mockResolvedValueOnce({
++        ok: true,
++        json: async () => ({
++          data: {
++            jobId: '550e8400-e29b-41d4-a716-446655440000',
++            status: 'pending',
++          },
++        }),
++      })
++      .mockResolvedValueOnce({
++        ok: true,
++        json: async () => ({
++          data: {
++            jobId: '550e8400-e29b-41d4-a716-446655440000',
++            status: 'pending',
++            confidenceState: null,
++            sourceUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
++            failureReason: null,
++            result: null,
++            createdAt: '2026-06-23T00:00:00.000Z',
++            updatedAt: '2026-06-23T00:00:00.000Z',
++            completedAt: null,
++          },
++        }),
++      });
++    vi.stubGlobal('fetch', fetchMock);
++
++    render(<UrlIntakeCard />);
++
++    fireEvent.change(screen.getByLabelText(/URL do YouTube/i), {
++      target: { value: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' },
++    });
++    fireEvent.click(screen.getByRole('button', { name: /Gerar cifra/i }));
++
++    await waitFor(() => {
++      expect(fetchMock).toHaveBeenCalledTimes(2);
++    });
++
++    expect(
++      await screen.findByText(/Preparando sua geracao/i)
++    ).toBeTruthy();
++    expect(
++      screen.getByText(/Job 550e8400-e29b-41d4-a716-446655440000/i)
++    ).toBeTruthy();
++  });
++});
+diff --git "a/J:\\CifraUP\\apps\\web\\src\\features\\url-intake\\use-url-intake.ts" "b/J:\\CifraUP\\apps\\web\\src\\features\\url-intake\\use-url-intake.ts"
+new file mode 100644
+index 0000000..2b1c2c0
+--- /dev/null
++++ "b/J:\\CifraUP\\apps\\web\\src\\features\\url-intake\\use-url-intake.ts"
+@@ -0,0 +1,115 @@
++import { useCallback, useRef, useState } from 'react';
++import type { CreateGenerationJobResponse } from '@cifraup/contracts';
++import { isSupportedSourceUrl } from '@cifraup/contracts';
++
++import { ApiClientError } from '../../shared/lib/api-client';
++import { submitGenerationJob } from '../../shared/lib/generation-jobs-api';
++
++export type UrlIntakeStatus =
++  | 'idle'
++  | 'typing'
++  | 'valid'
++  | 'invalid'
++  | 'submitting';
++
++const INVALID_URL_MESSAGE =
++  'Nao foi possivel validar a URL. Use um link de video do YouTube.';
++const NETWORK_ERROR_MESSAGE =
++  'Nao foi possivel conectar ao servidor. Tente novamente.';
++const JOB_CREATED_MESSAGE =
++  'Geracao iniciada. Acompanhando o andamento do processamento.';
++
++type UseUrlIntakeOptions = {
++  onJobCreated?: (job: CreateGenerationJobResponse) => void;
++};
++
++function resolveStatus(value: string): UrlIntakeStatus {
++  if (!value.trim()) {
++    return 'idle';
++  }
++
++  return isSupportedSourceUrl(value) ? 'valid' : 'typing';
++}
++
++export function useUrlIntake(options: UseUrlIntakeOptions = {}) {
++  const onJobCreated = options.onJobCreated;
++  const [value, setValue] = useState('');
++  const [status, setStatus] = useState<UrlIntakeStatus>('idle');
++  const [errorMessage, setErrorMessage] = useState<string | null>(null);
++  const [infoMessage, setInfoMessage] = useState<string | null>(null);
++  const latestValueRef = useRef('');
++  const requestVersionRef = useRef(0);
++
++  const handleChange = useCallback((nextValue: string) => {
++    latestValueRef.current = nextValue;
++    requestVersionRef.current += 1;
++    setValue(nextValue);
++    setErrorMessage(null);
++    setInfoMessage(null);
++    setStatus(resolveStatus(nextValue));
++  }, []);
++
++  const handleSubmit = useCallback(async () => {
++    setInfoMessage(null);
++    const normalizedValue = value.trim();
++
++    if (!normalizedValue) {
++      setStatus('invalid');
++      setErrorMessage(INVALID_URL_MESSAGE);
++      return;
++    }
++
++    if (!isSupportedSourceUrl(normalizedValue)) {
++      setStatus('invalid');
++      setErrorMessage(INVALID_URL_MESSAGE);
++      return;
++    }
++
++    const requestVersion = requestVersionRef.current + 1;
++    requestVersionRef.current = requestVersion;
++    setStatus('submitting');
++    setErrorMessage(null);
++
++    try {
++      const response = await submitGenerationJob(normalizedValue);
++
++      if (
++        requestVersionRef.current !== requestVersion ||
++        latestValueRef.current.trim() !== normalizedValue
++      ) {
++        return;
++      }
++
++      setStatus('valid');
++      setInfoMessage(JOB_CREATED_MESSAGE);
++      onJobCreated?.(response.data);
++    } catch (error) {
++      if (
++        requestVersionRef.current !== requestVersion ||
++        latestValueRef.current.trim() !== normalizedValue
++      ) {
++        return;
++      }
++
++      if (error instanceof ApiClientError) {
++        if (error.code === 'validation_error') {
++          setStatus('invalid');
++          setErrorMessage(INVALID_URL_MESSAGE);
++          return;
++        }
++      }
++
++      setStatus('invalid');
++      setErrorMessage(NETWORK_ERROR_MESSAGE);
++    }
++  }, [onJobCreated, value]);
++
++  return {
++    value,
++    status,
++    errorMessage,
++    infoMessage,
++    handleChange,
++    handleSubmit,
++  };
++}
+diff --git "a/J:\\CifraUP\\apps\\web\\src\\shared\\lib\\api-client.spec.ts" "b/J:\\CifraUP\\apps\\web\\src\\shared\\lib\\api-client.spec.ts"
+new file mode 100644
+index 0000000..a4d74ba
+--- /dev/null
++++ "b/J:\\CifraUP\\apps\\web\\src\\shared\\lib\\api-client.spec.ts"
+@@ -0,0 +1,29 @@
++import { afterEach, describe, expect, it, vi } from 'vitest';
++
++import { ApiClientError, postJson } from './api-client';
++
++describe('api-client', () => {
++  afterEach(() => {
++    vi.restoreAllMocks();
++  });
++
++  it('should parse API error envelopes', async () => {
++    vi.stubGlobal(
++      'fetch',
++      vi.fn().mockResolvedValue({
++        ok: false,
++        json: async () => ({
++          error: {
++            code: 'validation_error',
++            message: 'sourceUrl must be a valid YouTube URL',
++          },
++        }),
++      })
++    );
++
++    await expect(postJson('/generation-jobs', { sourceUrl: 'bad' })).rejects.toMatchObject({
++      code: 'validation_error',
++      message: 'sourceUrl must be a valid YouTube URL',
++    } satisfies Partial<ApiClientError>);
++  });
++});
+\ No newline at end of file
+diff --git "a/J:\\CifraUP\\apps\\web\\src\\shared\\lib\\api-client.ts" "b/J:\\CifraUP\\apps\\web\\src\\shared\\lib\\api-client.ts"
+new file mode 100644
+index 0000000..78b5132
+--- /dev/null
++++ "b/J:\\CifraUP\\apps\\web\\src\\shared\\lib\\api-client.ts"
+@@ -0,0 +1,58 @@
++import type { ApiErrorResponse, ApiSuccessResponse } from '@cifraup/contracts';
++
++export class ApiClientError extends Error {
++  readonly code: string;
++  readonly details?: ApiErrorResponse['error']['details'];
++
++  constructor(error: ApiErrorResponse['error']) {
++    super(error.message);
++    this.name = 'ApiClientError';
++    this.code = error.code;
++    this.details = error.details;
++  }
++}
++
++export function resolveApiBaseUrl(): string {
++  return import.meta.env.VITE_API_BASE_URL ?? '';
++}
++
++export async function postJson<T>(
++  path: string,
++  body: unknown
++): Promise<ApiSuccessResponse<T>> {
++  return sendJson<T>(path, {
++    method: 'POST',
++    headers: {
++      'Content-Type': 'application/json',
++    },
++    body: JSON.stringify(body),
++  });
++}
++
++export async function getJson<T>(path: string): Promise<ApiSuccessResponse<T>> {
++  return sendJson<T>(path, {
++    method: 'GET',
++  });
++}
++
++async function sendJson<T>(
++  path: string,
++  init: RequestInit
++): Promise<ApiSuccessResponse<T>> {
++  const baseUrl = resolveApiBaseUrl();
++  const response = await fetch(`${baseUrl}${path}`, init);
++
++  const payload = (await response.json()) as
++    | ApiSuccessResponse<T>
++    | ApiErrorResponse;
++
++  if (!response.ok) {
++    if ('error' in payload) {
++      throw new ApiClientError(payload.error);
++    }
++
++    throw new Error('Unexpected API error response');
++  }
++
++  return payload;
++}
+diff --git "a/J:\\CifraUP\\apps\\web\\src\\shared\\lib\\generation-jobs-api.spec.ts" "b/J:\\CifraUP\\apps\\web\\src\\shared\\lib\\generation-jobs-api.spec.ts"
+new file mode 100644
+index 0000000..19bb32b
+--- /dev/null
++++ "b/J:\\CifraUP\\apps\\web\\src\\shared\\lib\\generation-jobs-api.spec.ts"
+@@ -0,0 +1,98 @@
++import { afterEach, describe, expect, it, vi } from 'vitest';
++
++import { ApiClientError } from './api-client';
++import {
++  getGenerationJobStatus,
++  submitGenerationJob,
++} from './generation-jobs-api';
++
++describe('generation-jobs-api', () => {
++  afterEach(() => {
++    vi.restoreAllMocks();
++  });
++
++  it('should submit generation jobs with the shared contract shape', async () => {
++    const fetchMock = vi.fn().mockResolvedValue({
++      ok: true,
++      json: async () => ({
++        data: {
++          jobId: '550e8400-e29b-41d4-a716-446655440000',
++          status: 'pending',
++        },
++      }),
++    });
++    vi.stubGlobal('fetch', fetchMock);
++
++    await expect(
++      submitGenerationJob('https://www.youtube.com/watch?v=dQw4w9WgXcQ')
++    ).resolves.toMatchObject({
++      data: {
++        jobId: '550e8400-e29b-41d4-a716-446655440000',
++        status: 'pending',
++      },
++    });
++
++    expect(fetchMock).toHaveBeenCalledWith(
++      '/generation-jobs',
++      expect.objectContaining({
++        method: 'POST',
++        body: JSON.stringify({
++          sourceUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
++        }),
++      })
++    );
++  });
++
++  it('should load generation job status by jobId', async () => {
++    const fetchMock = vi.fn().mockResolvedValue({
++      ok: true,
++      json: async () => ({
++        data: {
++          jobId: '550e8400-e29b-41d4-a716-446655440000',
++          status: 'pending',
++          confidenceState: null,
++          sourceUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
++          failureReason: null,
++          result: null,
++          createdAt: '2026-06-23T00:00:00.000Z',
++          updatedAt: '2026-06-23T00:00:00.000Z',
++          completedAt: null,
++        },
++      }),
++    });
++    vi.stubGlobal('fetch', fetchMock);
++
++    await expect(
++      getGenerationJobStatus('550e8400-e29b-41d4-a716-446655440000')
++    ).resolves.toMatchObject({
++      data: {
++        jobId: '550e8400-e29b-41d4-a716-446655440000',
++        status: 'pending',
++      },
++    });
++
++    expect(fetchMock).toHaveBeenCalledWith(
++      '/generation-jobs/550e8400-e29b-41d4-a716-446655440000',
++      expect.objectContaining({
++        method: 'GET',
++      })
++    );
++  });
++
++  it('should raise ApiClientError when polling returns an error envelope', async () => {
++    const fetchMock = vi.fn().mockResolvedValue({
++      ok: false,
++      json: async () => ({
++        error: {
++          code: 'internal_error',
++          message: 'temporary failure',
++        },
++      }),
++    });
++    vi.stubGlobal('fetch', fetchMock);
++
++    await expect(
++      getGenerationJobStatus('550e8400-e29b-41d4-a716-446655440000')
++    ).rejects.toBeInstanceOf(ApiClientError);
++  });
++});
+diff --git "a/J:\\CifraUP\\apps\\web\\src\\shared\\lib\\generation-jobs-api.ts" "b/J:\\CifraUP\\apps\\web\\src\\shared\\lib\\generation-jobs-api.ts"
+new file mode 100644
+index 0000000..5bcc19c
+--- /dev/null
++++ "b/J:\\CifraUP\\apps\\web\\src\\shared\\lib\\generation-jobs-api.ts"
+@@ -0,0 +1,21 @@
++import type {
++  ApiSuccessResponse,
++  CreateGenerationJobRequest,
++  CreateGenerationJobResponse,
++  GenerationJobStatusResponse,
++} from '@cifraup/contracts';
++
++import { getJson, postJson } from './api-client';
++
++export async function submitGenerationJob(
++  sourceUrl: string
++): Promise<ApiSuccessResponse<CreateGenerationJobResponse>> {
++  const body: CreateGenerationJobRequest = { sourceUrl };
++  return postJson<CreateGenerationJobResponse>('/generation-jobs', body);
++}
++
++export async function getGenerationJobStatus(
++  jobId: string
++): Promise<ApiSuccessResponse<GenerationJobStatusResponse>> {
++  return getJson<GenerationJobStatusResponse>(`/generation-jobs/${jobId}`);
++}
+diff --git "a/J:\\CifraUP\\libs\\application\\src\\lib\\generation-jobs\\create-generation-job.use-case.spec.ts" "b/J:\\CifraUP\\libs\\application\\src\\lib\\generation-jobs\\create-generation-job.use-case.spec.ts"
+new file mode 100644
+index 0000000..3cf5667
+--- /dev/null
++++ "b/J:\\CifraUP\\libs\\application\\src\\lib\\generation-jobs\\create-generation-job.use-case.spec.ts"
+@@ -0,0 +1,74 @@
++import { vi } from 'vitest';
++import { CreateGenerationJobUseCase } from './create-generation-job.use-case';
++
++describe('CreateGenerationJobUseCase', () => {
++  it('should reuse an existing song reference before creating the job', async () => {
++    const useCase = new CreateGenerationJobUseCase(
++      {
++        create: vi.fn(),
++        findById: vi.fn(),
++        findBySourceUrl: vi.fn().mockResolvedValue({
++          id: 'song-1',
++          sourceUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
++          createdAt: new Date('2026-06-23T00:00:00.000Z'),
++          updatedAt: new Date('2026-06-23T00:00:00.000Z'),
++        }),
++      },
++      {
++        create: vi.fn().mockResolvedValue({
++          id: 'job-1',
++          songReferenceId: 'song-1',
++          status: 'pending',
++          failureReason: null,
++          completedAt: null,
++          createdAt: new Date('2026-06-23T00:00:00.000Z'),
++          updatedAt: new Date('2026-06-23T00:00:00.000Z'),
++        }),
++        findById: vi.fn(),
++        updateStatus: vi.fn(),
++      }
++    );
++
++    await expect(
++      useCase.execute('https://www.youtube.com/watch?v=dQw4w9WgXcQ')
++    ).resolves.toEqual({
++      jobId: 'job-1',
++      status: 'pending',
++    });
++  });
++
++  it('should create a song reference when the source URL is new', async () => {
++    const createSongReference = vi.fn().mockResolvedValue({
++      id: 'song-2',
++      sourceUrl: 'https://youtu.be/dQw4w9WgXcQ',
++      createdAt: new Date('2026-06-23T00:00:00.000Z'),
++      updatedAt: new Date('2026-06-23T00:00:00.000Z'),
++    });
++    const useCase = new CreateGenerationJobUseCase(
++      {
++        create: createSongReference,
++        findById: vi.fn(),
++        findBySourceUrl: vi.fn().mockResolvedValue(null),
++      },
++      {
++        create: vi.fn().mockResolvedValue({
++          id: 'job-2',
++          songReferenceId: 'song-2',
++          status: 'pending',
++          failureReason: null,
++          completedAt: null,
++          createdAt: new Date('2026-06-23T00:00:00.000Z'),
++          updatedAt: new Date('2026-06-23T00:00:00.000Z'),
++        }),
++        findById: vi.fn(),
++        updateStatus: vi.fn(),
++      }
++    );
++
++    await useCase.execute('https://youtu.be/dQw4w9WgXcQ');
++
++    expect(createSongReference).toHaveBeenCalledWith({
++      sourceUrl: 'https://youtu.be/dQw4w9WgXcQ',
++    });
++  });
++});
+diff --git "a/J:\\CifraUP\\libs\\application\\src\\lib\\generation-jobs\\create-generation-job.use-case.ts" "b/J:\\CifraUP\\libs\\application\\src\\lib\\generation-jobs\\create-generation-job.use-case.ts"
+new file mode 100644
+index 0000000..d3fc70e
+--- /dev/null
++++ "b/J:\\CifraUP\\libs\\application\\src\\lib\\generation-jobs\\create-generation-job.use-case.ts"
+@@ -0,0 +1,53 @@
++import type {
++  CreateGenerationJobResponse,
++  GenerationJobStatusDto,
++} from '@cifraup/contracts';
++import type {
++  GenerationJobRepository,
++  SongReferenceRepository,
++} from '@cifraup/domain';
++
++import { validateSourceUrlSubmission } from './validate-source-url-submission';
++
++export class GenerationJobPersistenceError extends Error {
++  constructor(message = 'Generation job persistence failed') {
++    super(message);
++    this.name = 'GenerationJobPersistenceError';
++  }
++}
++
++export class CreateGenerationJobUseCase {
++  constructor(
++    private readonly songReferenceRepository: SongReferenceRepository,
++    private readonly generationJobRepository: GenerationJobRepository
++  ) {}
++
++  async execute(sourceUrl: unknown): Promise<CreateGenerationJobResponse> {
++    const normalizedSourceUrl = validateSourceUrlSubmission(sourceUrl);
++
++    try {
++      const existingSongReference =
++        await this.songReferenceRepository.findBySourceUrl(normalizedSourceUrl);
++
++      const songReference =
++        existingSongReference ??
++        (await this.songReferenceRepository.create({
++          sourceUrl: normalizedSourceUrl,
++        }));
++
++      const job = await this.generationJobRepository.create({
++        songReferenceId: songReference.id,
++        status: 'pending',
++      });
++
++      return {
++        jobId: job.id,
++        status: job.status as GenerationJobStatusDto,
++      };
++    } catch (error) {
++      throw new GenerationJobPersistenceError(
++        error instanceof Error ? error.message : undefined
++      );
++    }
++  }
++}
+diff --git "a/J:\\CifraUP\\libs\\application\\src\\lib\\generation-jobs\\get-generation-job-status.use-case.spec.ts" "b/J:\\CifraUP\\libs\\application\\src\\lib\\generation-jobs\\get-generation-job-status.use-case.spec.ts"
+new file mode 100644
+index 0000000..4b84a37
+--- /dev/null
++++ "b/J:\\CifraUP\\libs\\application\\src\\lib\\generation-jobs\\get-generation-job-status.use-case.spec.ts"
+@@ -0,0 +1,84 @@
++import { vi } from 'vitest';
++import {
++  GenerationJobNotFoundError,
++  GetGenerationJobStatusUseCase,
++  InvalidGenerationJobIdError,
++} from './get-generation-job-status.use-case';
++
++describe('GetGenerationJobStatusUseCase', () => {
++  it('should compose the polling payload for an existing job', async () => {
++    const useCase = new GetGenerationJobStatusUseCase(
++      {
++        create: vi.fn(),
++        findById: vi.fn().mockResolvedValue({
++          id: 'song-1',
++          sourceUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
++          createdAt: new Date('2026-06-23T00:00:00.000Z'),
++          updatedAt: new Date('2026-06-23T00:00:00.000Z'),
++        }),
++        findBySourceUrl: vi.fn(),
++      },
++      {
++        create: vi.fn(),
++        findById: vi.fn().mockResolvedValue({
++          id: '550e8400-e29b-41d4-a716-446655440000',
++          songReferenceId: 'song-1',
++          status: 'pending',
++          failureReason: null,
++          completedAt: null,
++          createdAt: new Date('2026-06-23T00:00:00.000Z'),
++          updatedAt: new Date('2026-06-23T00:00:00.000Z'),
++        }),
++        updateStatus: vi.fn(),
++      }
++    );
++
++    await expect(
++      useCase.execute('550e8400-e29b-41d4-a716-446655440000')
++    ).resolves.toMatchObject({
++      jobId: '550e8400-e29b-41d4-a716-446655440000',
++      status: 'pending',
++      sourceUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
++      confidenceState: null,
++      result: null,
++    });
++  });
++
++  it('should reject malformed job identifiers before touching persistence', async () => {
++    const useCase = new GetGenerationJobStatusUseCase(
++      {
++        create: vi.fn(),
++        findById: vi.fn(),
++        findBySourceUrl: vi.fn(),
++      },
++      {
++        create: vi.fn(),
++        findById: vi.fn(),
++        updateStatus: vi.fn(),
++      }
++    );
++
++    await expect(useCase.execute('job-1')).rejects.toBeInstanceOf(
++      InvalidGenerationJobIdError
++    );
++  });
++
++  it('should raise not found when the job does not exist', async () => {
++    const useCase = new GetGenerationJobStatusUseCase(
++      {
++        create: vi.fn(),
++        findById: vi.fn(),
++        findBySourceUrl: vi.fn(),
++      },
++      {
++        create: vi.fn(),
++        findById: vi.fn().mockResolvedValue(null),
++        updateStatus: vi.fn(),
++      }
++    );
++
++    await expect(
++      useCase.execute('550e8400-e29b-41d4-a716-446655440000')
++    ).rejects.toBeInstanceOf(GenerationJobNotFoundError);
++  });
++});
+diff --git "a/J:\\CifraUP\\libs\\application\\src\\lib\\generation-jobs\\get-generation-job-status.use-case.ts" "b/J:\\CifraUP\\libs\\application\\src\\lib\\generation-jobs\\get-generation-job-status.use-case.ts"
+new file mode 100644
+index 0000000..8d0be12
+--- /dev/null
++++ "b/J:\\CifraUP\\libs\\application\\src\\lib\\generation-jobs\\get-generation-job-status.use-case.ts"
+@@ -0,0 +1,87 @@
++import type {
++  ConfidenceState,
++  GenerationJobStatusResponse,
++} from '@cifraup/contracts';
++import type {
++  GenerationJobRepository,
++  SongReferenceRepository,
++} from '@cifraup/domain';
++
++const UUID_PATTERN =
++  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
++
++export class InvalidGenerationJobIdError extends Error {
++  constructor(message = 'jobId must be a valid UUID') {
++    super(message);
++    this.name = 'InvalidGenerationJobIdError';
++  }
++}
++
++export class GenerationJobNotFoundError extends Error {
++  constructor(message = 'Generation job not found') {
++    super(message);
++    this.name = 'GenerationJobNotFoundError';
++  }
++}
++
++export class GenerationJobStatusLookupError extends Error {
++  constructor(message = 'Generation job status lookup failed') {
++    super(message);
++    this.name = 'GenerationJobStatusLookupError';
++  }
++}
++
++export class GetGenerationJobStatusUseCase {
++  constructor(
++    private readonly songReferenceRepository: SongReferenceRepository,
++    private readonly generationJobRepository: GenerationJobRepository
++  ) {}
++
++  async execute(jobId: string): Promise<GenerationJobStatusResponse> {
++    if (!UUID_PATTERN.test(jobId)) {
++      throw new InvalidGenerationJobIdError();
++    }
++
++    try {
++      const job = await this.generationJobRepository.findById(jobId);
++
++      if (!job) {
++        throw new GenerationJobNotFoundError();
++      }
++
++      const songReference = await this.songReferenceRepository.findById(
++        job.songReferenceId
++      );
++
++      if (!songReference) {
++        throw new GenerationJobStatusLookupError(
++          'Song reference linked to generation job was not found'
++        );
++      }
++
++      return {
++        jobId: job.id,
++        status: job.status,
++        confidenceState: null satisfies ConfidenceState | null,
++        sourceUrl: songReference.sourceUrl,
++        failureReason: job.failureReason,
++        result: null,
++        createdAt: job.createdAt.toISOString(),
++        updatedAt: job.updatedAt.toISOString(),
++        completedAt: job.completedAt?.toISOString() ?? null,
++      };
++    } catch (error) {
++      if (
++        error instanceof InvalidGenerationJobIdError ||
++        error instanceof GenerationJobNotFoundError ||
++        error instanceof GenerationJobStatusLookupError
++      ) {
++        throw error;
++      }
++
++      throw new GenerationJobStatusLookupError(
++        error instanceof Error ? error.message : undefined
++      );
++    }
++  }
++}
+diff --git "a/J:\\CifraUP\\libs\\application\\src\\lib\\generation-jobs\\index.ts" "b/J:\\CifraUP\\libs\\application\\src\\lib\\generation-jobs\\index.ts"
+new file mode 100644
+index 0000000..a99ee7b
+--- /dev/null
++++ "b/J:\\CifraUP\\libs\\application\\src\\lib\\generation-jobs\\index.ts"
+@@ -0,0 +1,3 @@
++export * from './create-generation-job.use-case';
++export * from './get-generation-job-status.use-case';
++export * from './validate-source-url-submission';

@@ -1,1 +1,1 @@
-export const domainBoundary = 'domain';
+export * from './generation';

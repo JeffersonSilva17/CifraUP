@@ -22,6 +22,11 @@ npx nx build web
 npx nx build api
 ```
 
+## Documentacao da API
+
+- OpenAPI/Swagger: `GET /docs`
+- Contratos iniciais documentados: `POST /generation-jobs`, `GET /generation-jobs/:jobId`, `GET /health`
+
 ## Healthcheck
 
 - Endpoint: `GET /health`

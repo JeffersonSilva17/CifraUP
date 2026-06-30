@@ -1,0 +1,167 @@
+diff --git a/package.json b/package.json
+index 3b2a3a0..0e6d59f 100644
+--- a/package.json
++++ b/package.json
+@@ -4,10 +4,17 @@
+   "license": "MIT",
+   "private": true,
+   "packageManager": "pnpm@11.7.0",
+-  "scripts": {},
++  "scripts": {
++    "lint": "nx run-many -t lint",
++    "prisma:generate": "prisma generate",
++    "prisma:validate": "prisma validate"
++  },
+   "devDependencies": {
++    "@eslint/js": "^10.0.1",
+     "@nestjs/schematics": "^11.0.0",
+     "@nestjs/testing": "^11.0.0",
++    "@nx/eslint": "22.7.5",
++    "@nx/eslint-plugin": "22.7.5",
+     "@nx/jest": "22.7.5",
+     "@nx/js": "22.7.5",
+     "@nx/nest": "^22.7.5",
+@@ -30,6 +37,8 @@
+     "@vitejs/plugin-react": "^6.0.0",
+     "@vitest/coverage-v8": "~4.1.0",
+     "@vitest/ui": "~4.1.0",
++    "dotenv": "^17.4.2",
++    "eslint": "^9.39.4",
+     "jest": "~30.3.0",
+     "jest-environment-node": "~30.3.0",
+     "jest-util": "~30.3.0",
+@@ -37,20 +46,27 @@
+     "jsdom": "~22.1.0",
+     "nx": "22.7.5",
+     "prettier": "~3.6.2",
++    "prisma": "^7.8.0",
+     "ts-jest": "^29.4.0",
+     "ts-node": "10.9.1",
+     "tslib": "^2.3.0",
+     "typescript": "~5.9.2",
++    "typescript-eslint": "^8.61.1",
+     "vite": "^8.0.0",
+     "vitest": "~4.1.0",
+     "webpack-cli": "^5.1.4"
+   },
+   "dependencies": {
++    "@fastify/static": "^9.1.3",
+     "@nestjs/common": "^11.0.0",
+     "@nestjs/core": "^11.0.0",
+     "@nestjs/platform-fastify": "^11.1.27",
++    "@nestjs/swagger": "^11.4.4",
++    "@prisma/adapter-pg": "^7.8.0",
++    "@prisma/client": "^7.8.0",
+     "axios": "^1.6.0",
+     "fastify": "^5.8.5",
++    "pg": "^8.21.0",
+     "react": "^19.0.0",
+     "react-dom": "^19.0.0",
+     "reflect-metadata": "^0.1.13",
+diff --git a/pnpm-workspace.yaml b/pnpm-workspace.yaml
+index d466999..f6f9083 100644
+--- a/pnpm-workspace.yaml
++++ b/pnpm-workspace.yaml
+@@ -3,9 +3,12 @@ packages:
+   - 'libs/*'
+ allowBuilds:
+   '@parcel/watcher': true
++  '@prisma/engines': true
++  '@scarf/scarf': set this to true or false
+   '@swc/core': true
+   less: true
+   nx: true
++  prisma: true
+   unrs-resolver: true
+ minimumReleaseAgeExclude:
+   - '@nestjs/platform-fastify@11.1.27'
+diff --git a/apps/api/.env.example b/apps/api/.env.example
+new file mode 100644
+index 0000000..e11dbd2
+--- /dev/null
++++ b/apps/api/.env.example
+@@ -0,0 +1 @@
++DATABASE_URL="postgresql://postgres:postgres@localhost:5432/cifraup?schema=public"
+diff --git a/apps/api/prisma/schema.prisma b/apps/api/prisma/schema.prisma
+new file mode 100644
+index 0000000..20d9c60
+--- /dev/null
++++ b/apps/api/prisma/schema.prisma
+@@ -0,0 +1,57 @@
++generator client {
++  provider     = "prisma-client"
++  output       = "../../../libs/infrastructure/src/lib/generated/prisma"
++  moduleFormat = "cjs"
++}
++
++datasource db {
++  provider = "postgresql"
++}
++
++enum GenerationJobStatus {
++  PENDING               @map("pending")
++  PROCESSING            @map("processing")
++  COMPLETED             @map("completed")
++  COMPLETED_WITH_REVIEW @map("completed_with_review")
++  FAILED                @map("failed")
++
++  @@map("generation_job_status")
++}
++
++model SongReference {
++  id             String          @id @default(uuid()) @db.Uuid
++  sourceUrl      String          @map("source_url")
++  generationJobs GenerationJob[]
++  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
++  updatedAt      DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
++
++  @@unique([sourceUrl], map: "uq_song_references_source_url")
++  @@map("song_references")
++}
++
++model GenerationJob {
++  id               String              @id @default(uuid()) @db.Uuid
++  songReferenceId  String              @map("song_reference_id") @db.Uuid
++  status           GenerationJobStatus @default(PENDING)
++  failureReason    String?             @map("failure_reason") @db.Text
++  completedAt      DateTime?           @map("completed_at") @db.Timestamptz(3)
++  songReference    SongReference       @relation(fields: [songReferenceId], references: [id], onDelete: Restrict, onUpdate: Cascade)
++  generationResult GenerationResult?
++  createdAt        DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
++  updatedAt        DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
++
++  @@index([songReferenceId], map: "idx_generation_jobs_song_reference_id")
++  @@index([status], map: "idx_generation_jobs_status")
++  @@map("generation_jobs")
++}
++
++model GenerationResult {
++  id              String        @id @default(uuid()) @db.Uuid
++  generationJobId String        @unique(map: "uq_generation_results_generation_job_id") @map("generation_job_id") @db.Uuid
++  content         String        @db.Text
++  generationJob   GenerationJob @relation(fields: [generationJobId], references: [id], onDelete: Cascade, onUpdate: Cascade)
++  createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
++  updatedAt       DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
++
++  @@map("generation_results")
++}
+diff --git a/prisma.config.ts b/prisma.config.ts
+new file mode 100644
+index 0000000..54d7642
+--- /dev/null
++++ b/prisma.config.ts
+@@ -0,0 +1,14 @@
++import { config as loadEnv } from 'dotenv';
++import { defineConfig } from 'prisma/config';
++
++loadEnv({ path: 'apps/api/.env' });
++
++export default defineConfig({
++  schema: 'apps/api/prisma/schema.prisma',
++  migrations: {
++    path: 'apps/api/prisma/migrations',
++  },
++  datasource: {
++    url: process.env.DATABASE_URL,
++  },
++});
