@@ -7,14 +7,24 @@ export function persistEditorSession(job: GenerationJobStatusResponse) {
     return;
   }
 
-  window.sessionStorage.setItem(
-    `${STORAGE_PREFIX}${job.jobId}`,
-    JSON.stringify(job)
-  );
+  try {
+    window.sessionStorage.setItem(
+      `${STORAGE_PREFIX}${job.jobId}`,
+      JSON.stringify(job)
+    );
+  } catch {
+    // Storage can be unavailable in private mode or restricted environments.
+  }
 }
 
 export function readEditorSession(jobId: string): GenerationJobStatusResponse | null {
-  const rawValue = window.sessionStorage.getItem(`${STORAGE_PREFIX}${jobId}`);
+  let rawValue: string | null = null;
+
+  try {
+    rawValue = window.sessionStorage.getItem(`${STORAGE_PREFIX}${jobId}`);
+  } catch {
+    return null;
+  }
 
   if (!rawValue) {
     return null;

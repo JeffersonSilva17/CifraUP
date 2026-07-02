@@ -25,6 +25,7 @@ export function UrlIntakeCard({ onEditorRequested }: UrlIntakeCardProps) {
       <UrlIntakeBar onJobCreated={startTracking} />
       {jobId && currentStatus ? (
         <ProcessingStatusStrip
+          canRetry={Boolean(errorMessage) || currentStatus === 'failed'}
           errorMessage={errorMessage}
           jobId={jobId}
           onRetry={retry}

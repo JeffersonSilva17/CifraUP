@@ -7,19 +7,19 @@ import { useRouter } from '../../providers/router-provider';
 const TOP_CHORDS = [
   {
     title: 'Ninguem Explica Deus',
-    subtitle: 'Preto no Branco · revisada por Ana Martins',
+    subtitle: 'Preto no Branco - revisada por Ana Martins',
   },
   {
     title: 'Bondade de Deus',
-    subtitle: 'Isaas Saad · editada por Lucas Freitas',
+    subtitle: 'Isaas Saad - editada por Lucas Freitas',
   },
   {
     title: 'Me Atraiu',
-    subtitle: 'Gabriela Rocha · revisada por Carla Souza',
+    subtitle: 'Gabriela Rocha - revisada por Carla Souza',
   },
   {
     title: 'A Casa e Sua',
-    subtitle: 'Casa Worship · editada por Pedro Lima',
+    subtitle: 'Casa Worship - editada por Pedro Lima',
   },
 ];
 

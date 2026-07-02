@@ -10,6 +10,10 @@ import { getGenerationJobStatus } from '../../shared/lib/generation-jobs-api';
 
 const POLLING_ERROR_MESSAGE =
   'Nao foi possivel atualizar o andamento da geracao. Tente novamente.';
+const FAILED_JOB_MESSAGE =
+  'Nao foi possivel concluir a geracao da cifra. Tente novamente.';
+const MISSING_RESULT_MESSAGE =
+  'A cifra ainda nao ficou disponivel ao final do processamento. Tente novamente.';
 const TERMINAL_STATUSES = new Set<GenerationJobStatusDto>([
   'completed',
   'completed_with_review',
@@ -56,6 +60,21 @@ export function useGenerationJobPolling(
         }
 
         setJob(response.data);
+
+        if (response.data.status === 'failed') {
+          setCurrentStatus('failed');
+          setErrorMessage(response.data.failureReason ?? FAILED_JOB_MESSAGE);
+          setIsPolling(false);
+          return;
+        }
+
+        if (READY_STATUSES.has(response.data.status) && !response.data.result) {
+          setCurrentStatus('failed');
+          setErrorMessage(MISSING_RESULT_MESSAGE);
+          setIsPolling(false);
+          return;
+        }
+
         setCurrentStatus(response.data.status);
         setErrorMessage(null);
 

@@ -27,6 +27,7 @@ const STATUS_COPY: Record<
 };
 
 type ProcessingStatusStripProps = {
+  canRetry?: boolean;
   errorMessage: string | null;
   jobId: string;
   onRetry: () => void;
@@ -34,6 +35,7 @@ type ProcessingStatusStripProps = {
 };
 
 export function ProcessingStatusStrip({
+  canRetry = false,
   errorMessage,
   jobId,
   onRetry,
@@ -52,7 +54,7 @@ export function ProcessingStatusStrip({
         <h2>{copy.title}</h2>
         <p>{errorMessage ?? copy.message}</p>
       </div>
-      {errorMessage ? (
+      {canRetry ? (
         <button className="processing-status-retry" type="button" onClick={onRetry}>
           Tentar novamente
         </button>

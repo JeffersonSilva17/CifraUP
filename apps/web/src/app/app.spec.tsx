@@ -7,11 +7,12 @@ describe('App', () => {
   beforeEach(() => {
     window.history.replaceState(null, '', '/');
     window.sessionStorage.clear();
-    vi.restoreAllMocks();
   });
 
   afterEach(() => {
+    vi.unstubAllGlobals();
     vi.restoreAllMocks();
+    vi.useRealTimers();
   });
 
   it('should render successfully', () => {
@@ -65,7 +66,7 @@ describe('App', () => {
           data: {
             jobId: 'job-123',
             status: 'completed_with_review',
-            confidenceState: 'medium',
+            confidenceState: 'chordReadyWithReview',
             sourceUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
             failureReason: null,
             result: {
@@ -97,8 +98,39 @@ describe('App', () => {
     });
 
     expect(screen.getByDisplayValue(/\[Intro\]/i)).toBeTruthy();
-    expect(screen.getByText(/Confianca moderada/i)).toBeTruthy();
+    expect(screen.getByText(/Cifra pronta com revisao recomendada/i)).toBeTruthy();
     expect(window.location.pathname).toBe('/editor');
     expect(window.location.search).toContain('jobId=job-123');
+  });
+
+  it('should keep showing progress when the editor route is opened before the result exists', async () => {
+    window.history.replaceState(null, '', '/editor?jobId=job-123');
+
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          data: {
+            jobId: 'job-123',
+            status: 'processing',
+            confidenceState: null,
+            sourceUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+            failureReason: null,
+            result: null,
+            createdAt: '2026-06-23T00:00:00.000Z',
+            updatedAt: '2026-06-23T00:00:03.000Z',
+            completedAt: null,
+          },
+        }),
+      });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<App />);
+
+    expect(
+      await screen.findByRole('heading', { name: /Acompanhando a entrega da cifra/i })
+    ).toBeTruthy();
+    expect(screen.getByText(/Gerando sua cifra inicial/i)).toBeTruthy();
   });
 });

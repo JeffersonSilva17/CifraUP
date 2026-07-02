@@ -50,10 +50,18 @@ describe('useGenerationJobPolling', () => {
         data: {
           jobId: '550e8400-e29b-41d4-a716-446655440000',
           status: 'completed',
-          confidenceState: null,
+          confidenceState: 'chordReady',
           sourceUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
           failureReason: null,
-          result: null,
+          result: {
+            content: '[Intro]\nC  G  Am  F',
+            metadata: {
+              title: 'Teste',
+              artist: 'Banda',
+              key: 'C',
+              capo: 2,
+            },
+          },
           createdAt: '2026-06-23T00:00:00.000Z',
           updatedAt: '2026-06-23T00:00:06.000Z',
           completedAt: '2026-06-23T00:00:06.000Z',
@@ -192,10 +200,18 @@ describe('useGenerationJobPolling', () => {
         data: {
           jobId: '550e8400-e29b-41d4-a716-446655440000',
           status: 'completed',
-          confidenceState: null,
+          confidenceState: 'chordReady',
           sourceUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
           failureReason: null,
-          result: null,
+          result: {
+            content: '[Intro]\nC  G  Am  F',
+            metadata: {
+              title: 'Teste',
+              artist: 'Banda',
+              key: 'C',
+              capo: 2,
+            },
+          },
           createdAt: '2026-06-23T00:00:00.000Z',
           updatedAt: '2026-06-23T00:00:06.000Z',
           completedAt: '2026-06-23T00:00:06.000Z',
@@ -235,7 +251,7 @@ describe('useGenerationJobPolling', () => {
       data: {
         jobId: '550e8400-e29b-41d4-a716-446655440000',
         status: 'completed_with_review',
-        confidenceState: 'medium',
+        confidenceState: 'chordReadyWithReview',
         sourceUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
         failureReason: null,
         result: {
@@ -272,5 +288,35 @@ describe('useGenerationJobPolling', () => {
         status: 'completed_with_review',
       })
     );
+  });
+
+  it('should expose a retryable failure when a terminal success arrives without result', async () => {
+    getGenerationJobStatusMock.mockResolvedValueOnce({
+      data: {
+        jobId: '550e8400-e29b-41d4-a716-446655440000',
+        status: 'completed',
+        confidenceState: 'chordReady',
+        sourceUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+        failureReason: null,
+        result: null,
+        createdAt: '2026-06-23T00:00:00.000Z',
+        updatedAt: '2026-06-23T00:00:06.000Z',
+        completedAt: '2026-06-23T00:00:06.000Z',
+      },
+    });
+
+    const { result } = renderHook(() => useGenerationJobPolling());
+
+    await act(async () => {
+      result.current.startTracking({
+        jobId: '550e8400-e29b-41d4-a716-446655440000',
+        status: 'pending',
+      });
+      await Promise.resolve();
+    });
+
+    expect(result.current.currentStatus).toBe('failed');
+    expect(result.current.errorMessage).toMatch(/ainda nao ficou disponivel/i);
+    expect(result.current.isPolling).toBe(false);
   });
 });

@@ -7,6 +7,7 @@ describe('ProcessingStatusStrip', () => {
   it('should render the current job status copy', () => {
     render(
       <ProcessingStatusStrip
+        canRetry={false}
         errorMessage={null}
         jobId="job-1"
         onRetry={() => undefined}
@@ -23,7 +24,8 @@ describe('ProcessingStatusStrip', () => {
 
     render(
       <ProcessingStatusStrip
-        errorMessage="Nao foi possivel atualizar o andamento da geracao. Tente novamente."
+        canRetry
+        errorMessage={null}
         jobId="job-1"
         onRetry={onRetry}
         status="failed"

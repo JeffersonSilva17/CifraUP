@@ -1,20 +1,34 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { GenerationJobStatusResponse } from '@cifraup/contracts';
+import type {
+  GenerationJobStatusDto,
+  GenerationJobStatusResponse,
+} from '@cifraup/contracts';
 
 import { EditorScreen } from '../../../features/chord-editor/editor-screen';
 import {
   persistEditorSession,
   readEditorSession,
 } from '../../../features/chord-editor/editor-session';
+import { ProcessingStatusStrip } from '../../../features/generation-jobs/processing-status-strip';
 import { getGenerationJobStatus } from '../../../shared/lib/generation-jobs-api';
 import { useRouter } from '../../providers/router-provider';
 
-type EditorRouteState = 'loading' | 'ready' | 'missing' | 'error';
+const EDITOR_ROUTE_ERROR_MESSAGE =
+  'O resultado nao pode ser carregado agora. Volte para a home e tente novamente.';
+const EDITOR_FINALIZING_MESSAGE =
+  'A cifra esta sendo finalizada. Continuaremos acompanhando o job automaticamente.';
+const EDITOR_POLLING_INTERVAL_MS = 3000;
+
+type EditorRouteState = 'loading' | 'tracking' | 'ready' | 'missing' | 'error';
 
 export function EditorRoute() {
   const { location, navigate } = useRouter();
   const [job, setJob] = useState<GenerationJobStatusResponse | null>(null);
   const [state, setState] = useState<EditorRouteState>('loading');
+  const [trackingStatus, setTrackingStatus] =
+    useState<GenerationJobStatusDto>('pending');
+  const [routeMessage, setRouteMessage] = useState<string | null>(null);
+  const [retryVersion, setRetryVersion] = useState(0);
 
   const jobId = useMemo(() => {
     const params = new URLSearchParams(location.search);
@@ -23,6 +37,7 @@ export function EditorRoute() {
 
   useEffect(() => {
     let isMounted = true;
+    let retryTimeout: number | undefined;
 
     if (!jobId) {
       setJob(null);
@@ -38,39 +53,103 @@ export function EditorRoute() {
       return;
     }
 
-    setState('loading');
-    void getGenerationJobStatus(jobId)
-      .then((response) => {
+    const loadJob = async () => {
+      try {
+        const response = await getGenerationJobStatus(jobId);
+
         if (!isMounted) {
           return;
         }
 
-        if (!response.data.result) {
-          setJob(null);
-          setState('missing');
+        setJob(response.data);
+
+        if (response.data.result) {
+          persistEditorSession(response.data);
+          setRouteMessage(null);
+          setState('ready');
           return;
         }
 
-        persistEditorSession(response.data);
-        setJob(response.data);
-        setState('ready');
-      })
-      .catch(() => {
+        if (response.data.status === 'failed') {
+          setTrackingStatus('failed');
+          setRouteMessage(
+            response.data.failureReason ?? 'A geracao falhou. Voce pode tentar novamente.'
+          );
+          setState('tracking');
+          return;
+        }
+
+        setTrackingStatus(
+          response.data.status === 'completed' ||
+            response.data.status === 'completed_with_review'
+            ? 'processing'
+            : response.data.status
+        );
+        setRouteMessage(
+          response.data.status === 'completed' ||
+            response.data.status === 'completed_with_review'
+            ? EDITOR_FINALIZING_MESSAGE
+            : null
+        );
+        setState('tracking');
+        retryTimeout = window.setTimeout(() => {
+          void loadJob();
+        }, EDITOR_POLLING_INTERVAL_MS);
+      } catch {
         if (!isMounted) {
           return;
         }
 
         setJob(null);
+        setRouteMessage(null);
         setState('error');
-      });
+      }
+    };
+
+    setJob(null);
+    setState('loading');
+    setTrackingStatus('pending');
+    setRouteMessage(null);
+    void loadJob();
 
     return () => {
       isMounted = false;
+      if (retryTimeout) {
+        window.clearTimeout(retryTimeout);
+      }
     };
-  }, [jobId]);
+  }, [jobId, retryVersion]);
 
   if (state === 'ready' && job) {
-    return <EditorScreen job={job} onBack={() => navigate('/')} />;
+    return <EditorScreen job={job} onBack={() => navigate('/', { replace: true })} />;
+  }
+
+  if (state === 'tracking' && jobId) {
+    return (
+      <main className="editor-route-fallback">
+        <section className="editor-empty-state">
+          <p className="eyebrow">Editor inicial</p>
+          <h1>Acompanhando a entrega da cifra</h1>
+          <p className="hero-copy">
+            O editor abre automaticamente assim que o resultado estiver pronto.
+          </p>
+          <ProcessingStatusStrip
+            canRetry={trackingStatus === 'failed'}
+            errorMessage={routeMessage}
+            jobId={jobId}
+            onRetry={() => setRetryVersion((currentVersion) => currentVersion + 1)}
+            status={trackingStatus}
+          />
+          <button
+            className="portal-action portal-action-secondary"
+            type="button"
+            onClick={() => navigate('/', { replace: true })}
+          >
+            Voltar para a home
+          </button>
+        </section>
+      </main>
+    );
   }
 
   return (
@@ -86,13 +165,13 @@ export function EditorRoute() {
           {state === 'loading'
             ? 'Estamos recuperando o resultado do job para abrir o editor.'
             : state === 'error'
-              ? 'O resultado nao pode ser carregado agora. Volte para a home e tente novamente.'
+              ? EDITOR_ROUTE_ERROR_MESSAGE
               : 'Nenhuma cifra pronta foi encontrada para este link.'}
         </p>
         <button
           className="portal-action portal-action-primary"
           type="button"
-          onClick={() => navigate('/')}
+          onClick={() => navigate('/', { replace: true })}
         >
           Voltar para a home
         </button>

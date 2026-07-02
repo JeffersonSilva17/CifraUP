@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { GenerationJobStatusResponse } from '@cifraup/contracts';
 
 import { ChordSheetEditor } from './chord-sheet-editor';
@@ -12,12 +12,14 @@ function formatConfidenceState(
   confidenceState: GenerationJobStatusResponse['confidenceState']
 ) {
   switch (confidenceState) {
-    case 'high':
-      return 'Alta confianca';
-    case 'medium':
-      return 'Confianca moderada';
-    case 'low':
-      return 'Baixa confianca';
+    case 'chordReady':
+      return 'Cifra pronta para edicao';
+    case 'chordReadyWithReview':
+      return 'Cifra pronta com revisao recomendada';
+    case 'tabSuggestionUnavailable':
+      return 'Tab sugestiva indisponivel';
+    case 'regenerationAvailable':
+      return 'Nova geracao recomendada';
     default:
       return 'Confianca ainda nao informada';
   }
@@ -25,6 +27,10 @@ function formatConfidenceState(
 
 export function EditorScreen({ job, onBack }: EditorScreenProps) {
   const [draftContent, setDraftContent] = useState(job.result?.content ?? '');
+
+  useEffect(() => {
+    setDraftContent(job.result?.content ?? '');
+  }, [job.jobId, job.result?.content]);
 
   if (!job.result) {
     return null;
@@ -42,7 +48,7 @@ export function EditorScreen({ job, onBack }: EditorScreenProps) {
               <h1>{metadata.title ?? 'Cifra sem titulo'}</h1>
               <p className="hero-copy">
                 {metadata.artist
-                  ? `${metadata.artist} · pronta para revisao manual imediata`
+                  ? `${metadata.artist} - pronta para revisao manual imediata`
                   : 'Resultado inicial pronto para revisao manual imediata.'}
               </p>
             </div>

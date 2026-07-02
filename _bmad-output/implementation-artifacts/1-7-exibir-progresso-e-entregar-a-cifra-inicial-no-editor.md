@@ -1,6 +1,6 @@
 # Story 1.7: Exibir progresso e entregar a Cifra Inicial no editor
 
-Status: review
+Status: done
 
 ## Story
 
@@ -37,6 +37,16 @@ Para que eu possa comecar a revisar e tocar imediatamente.
   - [ ] Cobrir renderizacao de `completed` e `completed_with_review` no editor.
   - [ ] Cobrir que o estado editado fica separado do payload original.
   - [ ] Rodar `nx test web`, `nx test contracts`, `nx build web` e qualquer teste adicional tocado pela implementacao.
+
+### Review Findings
+
+- [x] [Review][Patch] Alinhar o confidence panel ao `confidenceState` real do contrato [apps/web/src/features/chord-editor/editor-screen.tsx:11]
+- [x] [Review][Patch] Tratar estados terminais sem `result` como falha recuperavel no polling [apps/web/src/features/generation-jobs/use-generation-job-polling.ts:11]
+- [x] [Review][Patch] Retomar acompanhamento ao abrir `/editor` sem sessao pronta e manter progresso perceptivel [apps/web/src/app/router/routes/editor.route.tsx:1]
+- [x] [Review][Patch] Evitar loop de historico ao voltar do editor [apps/web/src/app/router/routes/editor.route.tsx:114]
+- [x] [Review][Patch] Proteger `sessionStorage` indisponivel durante persistencia e leitura da sessao do editor [apps/web/src/features/chord-editor/editor-session.ts:1]
+- [x] [Review][Patch] Resetar o rascunho local quando um novo job for aberto no editor [apps/web/src/features/chord-editor/editor-screen.tsx:26]
+- [x] [Review][Patch] Expor retry tambem para `failed` e fortalecer a cobertura de testes do fluxo [apps/web/src/features/generation-jobs/processing-status-strip.tsx:1]
 
 ## Dev Notes
 
