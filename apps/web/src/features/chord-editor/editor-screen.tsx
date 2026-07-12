@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { GenerationJobStatusResponse } from '@cifraup/contracts';
 
 import {
@@ -7,10 +7,16 @@ import {
   readEditorDraft,
 } from './editor-session';
 import { ChordSheetEditor } from './chord-sheet-editor';
+import { transposeChordSheet } from './transpose-chord-sheet';
 
 type EditorScreenProps = {
   job: GenerationJobStatusResponse;
   onBack: () => void;
+};
+
+type EditorDraft = {
+  content: string;
+  key: string | null;
 };
 
 function formatConfidenceState(
@@ -30,37 +36,104 @@ function formatConfidenceState(
   }
 }
 
+function createOriginalDraft(job: GenerationJobStatusResponse): EditorDraft {
+  return {
+    content: job.result?.content ?? '',
+    key: job.result?.metadata.key ?? null,
+  };
+}
+
 export function EditorScreen({ job, onBack }: EditorScreenProps) {
-  const originalContent = job.result?.content ?? '';
-  const [draftContent, setDraftContent] = useState(() => {
+  const originalDraft = createOriginalDraft(job);
+  const [draft, setDraft] = useState<EditorDraft>(() => {
     const persistedDraft = readEditorDraft(job.jobId);
-    return persistedDraft ?? originalContent;
+    return persistedDraft ?? originalDraft;
   });
+  const [toneMessage, setToneMessage] = useState<string | null>(null);
+  const draftRef = useRef(draft);
+  const hydratedJobIdRef = useRef(job.jobId);
+  const hydratedOriginalDraftRef = useRef(originalDraft);
 
   useEffect(() => {
+    draftRef.current = draft;
+  }, [draft]);
+
+  useEffect(() => {
+    const currentDraft = draftRef.current;
     const persistedDraft = readEditorDraft(job.jobId);
-    setDraftContent(persistedDraft ?? originalContent);
-  }, [job.jobId, originalContent]);
+    const isSameJob = hydratedJobIdRef.current === job.jobId;
+    const previousOriginalDraft = hydratedOriginalDraftRef.current;
+    const hasLocalEdits =
+      isSameJob &&
+      (currentDraft.content !== previousOriginalDraft.content ||
+        currentDraft.key !== previousOriginalDraft.key);
+    const nextDraft = persistedDraft ?? (hasLocalEdits ? currentDraft : originalDraft);
+
+    hydratedJobIdRef.current = job.jobId;
+    hydratedOriginalDraftRef.current = originalDraft;
+
+    if (
+      nextDraft.content !== currentDraft.content ||
+      nextDraft.key !== currentDraft.key
+    ) {
+      setDraft(nextDraft);
+    }
+
+    if (!hasLocalEdits) {
+      setToneMessage(null);
+    }
+  }, [job.jobId, originalDraft.content, originalDraft.key]);
 
   useEffect(() => {
     if (!job.result) {
       return;
     }
 
-    if (draftContent === originalContent) {
+    if (
+      draft.content === originalDraft.content &&
+      draft.key === originalDraft.key
+    ) {
       clearEditorDraft(job.jobId);
       return;
     }
 
-    persistEditorDraft(job.jobId, draftContent);
-  }, [draftContent, job.jobId, job.result, originalContent]);
+    persistEditorDraft(job.jobId, draft);
+  }, [draft, job.jobId, job.result, originalDraft.content, originalDraft.key]);
 
   if (!job.result) {
     return null;
   }
 
   const { metadata } = job.result;
-  const hasLocalEdits = draftContent !== originalContent;
+  const hasLocalEdits =
+    draft.content !== originalDraft.content || draft.key !== originalDraft.key;
+
+  const handleTranspose = (semitones: number) => {
+    const previousKey = draft.key;
+    const result = transposeChordSheet(draft.content, draft.key, semitones);
+
+    if (!result.ok) {
+      setToneMessage(result.message);
+      return;
+    }
+
+    setDraft({
+      content: result.content,
+      key: result.key,
+    });
+
+    if (previousKey && previousKey !== result.key) {
+      setToneMessage(`Tom alterado de ${previousKey} para ${result.key}.`);
+      return;
+    }
+
+    setToneMessage(`Tom ajustado para ${result.key}.`);
+  };
+
+  const handleRestoreOriginal = () => {
+    setDraft(originalDraft);
+    setToneMessage(null);
+  };
 
   return (
     <main className="editor-shell">
@@ -100,7 +173,7 @@ export function EditorScreen({ job, onBack }: EditorScreenProps) {
               <dl className="editor-metadata">
                 <div>
                   <dt>Tonalidade</dt>
-                  <dd>{metadata.key ?? 'Não informada'}</dd>
+                  <dd>{draft.key ?? 'Não informada'}</dd>
                 </div>
                 <div>
                   <dt>Capotraste</dt>
@@ -114,7 +187,42 @@ export function EditorScreen({ job, onBack }: EditorScreenProps) {
                 </div>
               </dl>
             </div>
-            <ChordSheetEditor value={draftContent} onChange={setDraftContent} />
+
+            <section className="editor-tone-panel" aria-label="Ajuste de tom">
+              <div className="editor-tone-copy">
+                <p className="portal-section-kicker">Ajuste de tom</p>
+                <h3>Transposição rápida</h3>
+                <p>
+                  Ajuste a tonalidade em semitons sem sair do editor e preserve o
+                  texto que você já revisou.
+                </p>
+              </div>
+              <div className="editor-tone-actions">
+                <button
+                  className="portal-action portal-action-secondary"
+                  type="button"
+                  onClick={() => handleTranspose(-1)}
+                >
+                  Descer 1 semitom
+                </button>
+                <button
+                  className="portal-action portal-action-secondary"
+                  type="button"
+                  onClick={() => handleTranspose(1)}
+                >
+                  Subir 1 semitom
+                </button>
+              </div>
+              {toneMessage ? <p className="editor-tone-message">{toneMessage}</p> : null}
+            </section>
+
+            <ChordSheetEditor
+              value={draft.content}
+              onChange={(value) => {
+                setDraft((currentDraft) => ({ ...currentDraft, content: value }));
+                setToneMessage(null);
+              }}
+            />
           </section>
 
           <footer className="editor-surface editor-actions">
@@ -137,7 +245,7 @@ export function EditorScreen({ job, onBack }: EditorScreenProps) {
               <button
                 className="portal-action portal-action-primary"
                 type="button"
-                onClick={() => setDraftContent(originalContent)}
+                onClick={handleRestoreOriginal}
               >
                 Restaurar original
               </button>

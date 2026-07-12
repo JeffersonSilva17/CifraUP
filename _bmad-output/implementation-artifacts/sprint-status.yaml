@@ -53,7 +53,7 @@ development_status:
   epic-1-retrospective: optional
   epic-2: in-progress
   2-1-permitir-edicao-manual-da-cifra-editavel: done
-  2-2-permitir-ajuste-de-tom-sem-quebrar-o-fluxo-de-revisao: ready-for-dev
+  2-2-permitir-ajuste-de-tom-sem-quebrar-o-fluxo-de-revisao: review
   2-3-expor-confidence-state-e-revisao-recomendada-no-editor: backlog
   2-4-exibir-tab-sugestiva-apenas-quando-houver-confianca-suficiente: backlog
   2-5-tratar-baixa-confianca-com-aviso-proximo-passo-e-nova-geracao: backlog

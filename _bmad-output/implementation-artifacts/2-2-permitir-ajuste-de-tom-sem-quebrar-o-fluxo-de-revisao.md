@@ -1,6 +1,6 @@
 # Story 2.2: Permitir ajuste de tom sem quebrar o fluxo de revisao
 
-Status: ready-for-dev
+Status: review
 
 ## Story
 
@@ -16,19 +16,19 @@ Para que o material gerado fique mais util para minha pratica.
 
 ## Tasks / Subtasks
 
-- [ ] Introduzir a regra local de transposicao para o MVP no `apps/web` (AC: 2, 3)
-  - [ ] Criar um util puro para transpor acordes simples e slash chords por semitom.
-  - [ ] Atualizar a tonalidade exibida no editor junto com o conteudo transposto.
-  - [ ] Tratar falhas de tom ausente ou trecho sem acordes suportados com mensagem clara.
-- [ ] Expor ajuste de tom no contexto do editor sem fluxo complexo (AC: 1)
-  - [ ] Adicionar acoes locais de subir e descer um semitom direto no editor.
-  - [ ] Manter o usuario na mesma tela e preservar o estado editado atual.
-- [ ] Preservar o rascunho local como fonte temporaria de verdade (AC: 2, 3)
-  - [ ] Persistir tambem a tonalidade local junto do conteudo editado por `jobId`.
-  - [ ] Garantir que restaurar o original reverta conteudo e tonalidade.
-- [ ] Validar regressao e qualidade (AC: 1, 2, 3)
-  - [ ] Cobrir transposicao bem-sucedida, erro inline e preservacao das edicoes locais.
-  - [ ] Rodar `nx test web` e `nx build web`.
+- [x] Introduzir a regra local de transposicao para o MVP no `apps/web` (AC: 2, 3)
+  - [x] Criar um util puro para transpor acordes simples e slash chords por semitom.
+  - [x] Atualizar a tonalidade exibida no editor junto com o conteudo transposto.
+  - [x] Tratar falhas de tom ausente ou trecho sem acordes suportados com mensagem clara.
+- [x] Expor ajuste de tom no contexto do editor sem fluxo complexo (AC: 1)
+  - [x] Adicionar acoes locais de subir e descer um semitom direto no editor.
+  - [x] Manter o usuario na mesma tela e preservar o estado editado atual.
+- [x] Preservar o rascunho local como fonte temporaria de verdade (AC: 2, 3)
+  - [x] Persistir tambem a tonalidade local junto do conteudo editado por `jobId`.
+  - [x] Garantir que restaurar o original reverta conteudo e tonalidade.
+- [x] Validar regressao e qualidade (AC: 1, 2, 3)
+  - [x] Cobrir transposicao bem-sucedida, erro inline e preservacao das edicoes locais.
+  - [x] Rodar `nx test web` e `nx build web`.
 
 ## Dev Notes
 
@@ -84,12 +84,26 @@ GPT-5 Codex
 
 ### Completion Notes List
 
-- Story 2.2 preparada para desenvolvimento isolado apos o fechamento correto da 2.1.
+- Regra local de transposicao por semitom adicionada ao `apps/web/features/chord-editor` com suporte a acordes simples, sufixos e slash chords.
+- O editor agora ajusta a tonalidade e o conteudo no mesmo contexto de revisao, sem misturar rascunho local com estado remoto do job.
+- Falhas de transposicao permanecem inline e preservam o texto ja editado pelo usuario.
+- O rascunho local passou a persistir `content` e `key` por `jobId`, incluindo restauracao completa do original.
+- Validacoes executadas com sucesso: `nx lint web`, `nx test web` e `nx build web`.
+- Cobertura adicional aplicada antes do merge para reversibilidade do transpositor, wraps de semitom e protecao do rascunho local no mesmo `jobId`.
 
 ### File List
 
 - `_bmad-output/implementation-artifacts/2-2-permitir-ajuste-de-tom-sem-quebrar-o-fluxo-de-revisao.md`
+- `_bmad-output/implementation-artifacts/sprint-status.yaml`
+- `apps/web/src/features/chord-editor/editor-screen.spec.tsx`
+- `apps/web/src/features/chord-editor/editor-screen.tsx`
+- `apps/web/src/features/chord-editor/editor-session.spec.ts`
+- `apps/web/src/features/chord-editor/editor-session.ts`
+- `apps/web/src/features/chord-editor/transpose-chord-sheet.spec.ts`
+- `apps/web/src/features/chord-editor/transpose-chord-sheet.ts`
+- `apps/web/src/styles.css`
 
 ## Change Log
 
 - 2026-07-09: story 2.2 criada com contexto e guardrails para implementar ajuste de tom apos o fechamento da 2.1.
+- 2026-07-12: story 2.2 implementada com transposicao local, persistencia de tonalidade no rascunho e cobertura de lint, testes e build.

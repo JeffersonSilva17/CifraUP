@@ -31,20 +31,41 @@ const baseJob = {
 describe('editor-session', () => {
   it('should persist and restore the original job payload separately from the draft', () => {
     persistEditorSession(baseJob);
-    persistEditorDraft(baseJob.jobId, '[Verse]\nDm  G  C');
+    persistEditorDraft(baseJob.jobId, {
+      content: '[Verse]\nDm  G  C',
+      key: 'D',
+    });
 
     expect(readEditorSession(baseJob.jobId)).toEqual(baseJob);
-    expect(readEditorDraft(baseJob.jobId)).toBe('[Verse]\nDm  G  C');
+    expect(readEditorDraft(baseJob.jobId)).toEqual({
+      content: '[Verse]\nDm  G  C',
+      key: 'D',
+    });
   });
 
   it('should clear the stored draft without removing the original job payload', () => {
     persistEditorSession(baseJob);
-    persistEditorDraft(baseJob.jobId, 'rascunho local');
+    persistEditorDraft(baseJob.jobId, {
+      content: 'rascunho local',
+      key: 'C',
+    });
 
     clearEditorDraft(baseJob.jobId);
 
     expect(readEditorDraft(baseJob.jobId)).toBeNull();
     expect(readEditorSession(baseJob.jobId)).toEqual(baseJob);
+  });
+
+  it('should restore legacy string drafts saved before key support existed', () => {
+    window.sessionStorage.setItem(
+      'cifraup.editor-draft.job-123',
+      JSON.stringify('[Verse]\nDm  G  C')
+    );
+
+    expect(readEditorDraft(baseJob.jobId)).toEqual({
+      content: '[Verse]\nDm  G  C',
+      key: null,
+    });
   });
 
   it('should tolerate unavailable sessionStorage', () => {
@@ -67,7 +88,9 @@ describe('editor-session', () => {
     });
 
     expect(() => persistEditorSession(baseJob)).not.toThrow();
-    expect(() => persistEditorDraft(baseJob.jobId, 'rascunho')).not.toThrow();
+    expect(() =>
+      persistEditorDraft(baseJob.jobId, { content: 'rascunho', key: 'C' })
+    ).not.toThrow();
     expect(() => clearEditorDraft(baseJob.jobId)).not.toThrow();
     expect(readEditorSession(baseJob.jobId)).toBeNull();
     expect(readEditorDraft(baseJob.jobId)).toBeNull();

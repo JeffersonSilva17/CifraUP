@@ -650,6 +650,38 @@ body {
   line-height: 1.5;
 }
 
+.editor-tone-panel {
+  display: grid;
+  gap: 14px;
+  padding: 18px 20px;
+  border-radius: 22px;
+  background: rgba(21, 91, 74, 0.05);
+}
+
+.editor-tone-copy h3 {
+  margin: 0 0 8px;
+  font-size: 1.15rem;
+  line-height: 1.1;
+}
+
+.editor-tone-copy p,
+.editor-tone-message {
+  margin: 0;
+  color: var(--text-muted);
+  line-height: 1.6;
+}
+
+.editor-tone-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.editor-tone-message {
+  font-weight: 700;
+  color: var(--accent-dark);
+}
+
 .chord-sheet-editor {
   display: grid;
   gap: 10px;
@@ -950,6 +982,10 @@ body {
   }
 
   .editor-action-row .portal-action {
+    flex: 1;
+  }
+
+  .editor-tone-actions .portal-action {
     flex: 1;
   }
 

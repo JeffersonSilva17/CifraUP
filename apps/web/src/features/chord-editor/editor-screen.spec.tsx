@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { EditorScreen } from './editor-screen';
@@ -58,6 +58,7 @@ describe('EditorScreen', () => {
     fireEvent.click(screen.getByRole('button', { name: /Restaurar original/i }));
 
     expect(textarea.value).toBe('[Verse]\nC  G  Am  F');
+    expect(screen.getByText(/^C$/)).toBeTruthy();
     expect(screen.getByText(/Cifra pronta com revisão recomendada/i)).toBeTruthy();
     expect(
       screen.getByText(
@@ -97,13 +98,14 @@ describe('EditorScreen', () => {
     );
 
     expect(textarea.value).toBe('[Intro]\nDm  Bb  F  C');
+    expect(screen.getByText(/^Dm$/)).toBeTruthy();
     expect(screen.getByText(/Cifra pronta para edição/i)).toBeTruthy();
   });
 
   it('should restore a persisted local draft for the same job', () => {
     window.sessionStorage.setItem(
       'cifraup.editor-draft.job-123',
-      JSON.stringify('[Verse]\nF  G  Em  Am')
+      JSON.stringify({ content: '[Verse]\nF  G  Em  Am', key: 'F' })
     );
 
     render(<EditorScreen job={baseJob} onBack={vi.fn()} />);
@@ -111,9 +113,146 @@ describe('EditorScreen', () => {
     const textarea = screen.getByLabelText(/Conteúdo da cifra/i) as HTMLTextAreaElement;
 
     expect(textarea.value).toBe('[Verse]\nF  G  Em  Am');
+    expect(screen.getByText(/^F$/)).toBeTruthy();
     expect(
       screen.getByText(
         /Rascunho local ativo: suas edições atuais são a fonte temporária de verdade\./i
+      )
+    ).toBeTruthy();
+  });
+
+  it('should preserve local draft when the same job payload changes remotely', () => {
+    const { rerender } = render(<EditorScreen job={baseJob} onBack={vi.fn()} />);
+
+    const textarea = screen.getByLabelText(/Conteúdo da cifra/i) as HTMLTextAreaElement;
+
+    fireEvent.change(textarea, {
+      target: { value: '[Verse]\nDm  A#  C' },
+    });
+
+    rerender(
+      <EditorScreen
+        job={{
+          ...baseJob,
+          updatedAt: '2026-06-23T00:00:10.000Z',
+          result: {
+            content: '[Verse]\nE  B  C#m  A',
+            metadata: {
+              ...baseJob.result.metadata,
+              key: 'E',
+            },
+          },
+        }}
+        onBack={vi.fn()}
+      />
+    );
+
+    expect(textarea.value).toBe('[Verse]\nDm  A#  C');
+    expect(screen.getByText(/^C$/)).toBeTruthy();
+  });
+
+  it('should refresh the draft when the same job receives a new payload and no local draft exists', async () => {
+    const { rerender } = render(<EditorScreen job={baseJob} onBack={vi.fn()} />);
+
+    rerender(
+      <EditorScreen
+        job={{
+          ...baseJob,
+          updatedAt: '2026-06-23T00:00:10.000Z',
+          result: {
+            content: '[Verse]\nE  B  C#m  A',
+            metadata: {
+              ...baseJob.result.metadata,
+              key: 'E',
+            },
+          },
+        }}
+        onBack={vi.fn()}
+      />
+    );
+
+    await waitFor(() => {
+    expect((screen.getByRole('textbox') as HTMLTextAreaElement).value).toBe(
+        '[Verse]\nE  B  C#m  A'
+      );
+    });
+
+    expect(screen.getByText(/^E$/)).toBeTruthy();
+    expect(
+      screen.getByText(
+        'Você está vendo o conteúdo original gerado e já pode começar a revisar.',
+        { selector: 'p' }
+      )
+    ).toBeTruthy();
+  });
+
+  it('should transpose the current draft and displayed key without leaving the editor', () => {
+    render(<EditorScreen job={baseJob} onBack={vi.fn()} />);
+
+    fireEvent.click(screen.getByRole('button', { name: /Subir 1 semitom/i }));
+
+    const textarea = screen.getByLabelText(/Conteúdo da cifra/i) as HTMLTextAreaElement;
+
+    expect(textarea.value).toBe('[Verse]\nC#  G#  A#m  F#');
+    expect(screen.getByText(/^C#$/)).toBeTruthy();
+    expect(screen.getByText(/Tom alterado de C para C#\./i)).toBeTruthy();
+  });
+
+  it('should preserve local edits while transposing the current revision', () => {
+    render(<EditorScreen job={baseJob} onBack={vi.fn()} />);
+
+    const textarea = screen.getByLabelText(/Conteúdo da cifra/i) as HTMLTextAreaElement;
+    fireEvent.change(textarea, {
+      target: { value: '[Bridge]\nDm  A  G' },
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /Subir 1 semitom/i }));
+
+    expect(textarea.value).toBe('[Bridge]\nD#m  A#  G#');
+    expect(screen.getByText(/^C#$/)).toBeTruthy();
+  });
+
+  it('should restore original content and key after tone adjustments', () => {
+    render(<EditorScreen job={baseJob} onBack={vi.fn()} />);
+
+    fireEvent.click(screen.getByRole('button', { name: /Subir 1 semitom/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Restaurar original/i }));
+
+    const textarea = screen.getByLabelText(/Conteúdo da cifra/i) as HTMLTextAreaElement;
+
+    expect(textarea.value).toBe('[Verse]\nC  G  Am  F');
+    expect(screen.getByText(/^C$/)).toBeTruthy();
+    expect(screen.queryByText(/Tom alterado de/i)).toBeNull();
+  });
+
+  it('should show an inline error without discarding edits when transposition cannot be applied', () => {
+    render(
+      <EditorScreen
+        job={{
+          ...baseJob,
+          result: {
+            content: 'letra sem acordes',
+            metadata: {
+              ...baseJob.result.metadata,
+              key: null,
+            },
+          },
+        }}
+        onBack={vi.fn()}
+      />
+    );
+
+    const textarea = screen.getByLabelText(/Conteúdo da cifra/i) as HTMLTextAreaElement;
+
+    fireEvent.change(textarea, {
+      target: { value: 'rascunho sem acordes' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Subir 1 semitom/i }));
+
+    expect(textarea.value).toBe('rascunho sem acordes');
+    expect(
+      screen.getByText(
+        /Não foi possível ajustar o tom porque a tonalidade atual não está disponível\. Seu rascunho foi preservado\./i
       )
     ).toBeTruthy();
   });
