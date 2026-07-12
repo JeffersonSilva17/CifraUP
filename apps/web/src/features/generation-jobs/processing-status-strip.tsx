@@ -5,24 +5,24 @@ const STATUS_COPY: Record<
   { title: string; message: string }
 > = {
   pending: {
-    title: 'Preparando sua geracao',
-    message: 'Seu job foi criado e esta aguardando processamento.',
+    title: 'Preparando sua geração',
+    message: 'Seu job foi criado e está aguardando processamento.',
   },
   processing: {
     title: 'Gerando sua cifra inicial',
-    message: 'Estamos processando a musica para montar a primeira versao.',
+    message: 'Estamos processando a música para montar a primeira versão.',
   },
   completed: {
     title: 'Cifra pronta',
-    message: 'A primeira versao ficou pronta para a proxima etapa do fluxo.',
+    message: 'A primeira versão ficou pronta para a próxima etapa do fluxo.',
   },
   completed_with_review: {
-    title: 'Cifra pronta com revisao recomendada',
+    title: 'Cifra pronta com revisão recomendada',
     message: 'A cifra foi gerada, mas alguns trechos devem ser revisados com cuidado.',
   },
   failed: {
-    title: 'Nao foi possivel concluir a geracao',
-    message: 'O processamento falhou e voce pode tentar novamente.',
+    title: 'Não foi possível concluir a geração',
+    message: 'O processamento falhou e você pode tentar novamente.',
   },
 };
 
@@ -47,7 +47,7 @@ export function ProcessingStatusStrip({
     <section
       className="processing-status-strip"
       aria-live="polite"
-      aria-label="Andamento da geracao"
+      aria-label="Andamento da geração"
     >
       <div className="processing-status-copy">
         <p className="processing-status-eyebrow">Job {jobId}</p>

@@ -24,7 +24,7 @@ describe('UrlIntakeBar', () => {
     fireEvent.click(screen.getByRole('button', { name: /Gerar cifra/i }));
 
     expect(
-      await screen.findByText(/Nao foi possivel validar a URL/i)
+      await screen.findByText(/N\u00e3o foi poss\u00edvel validar a URL/i)
     ).toBeTruthy();
   });
 
@@ -66,7 +66,7 @@ describe('UrlIntakeBar', () => {
     });
 
     expect(
-      screen.queryByText(/URL valida\. A geracao completa sera habilitada na proxima etapa\./i)
+      screen.queryByText(/URL válida\. A geração completa será habilitada na próxima etapa\./i)
     ).toBeNull();
   });
 

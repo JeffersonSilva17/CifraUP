@@ -25,12 +25,12 @@ describe('App', () => {
 
     expect(
       screen.getByRole('heading', {
-        name: /Encontre, gere e refine cifras em um unico fluxo/i,
+        name: /Encontre, gere e refine cifras em um \u00fanico fluxo/i,
       })
     ).toBeTruthy();
     expect(
       screen.getByRole('heading', {
-        name: /Transforme um video do YouTube em cifra editavel/i,
+        name: /Transforme um v\u00eddeo do YouTube em cifra edit\u00e1vel/i,
       })
     ).toBeTruthy();
     expect(screen.getByLabelText(/URL do YouTube/i)).toBeTruthy();
@@ -98,7 +98,9 @@ describe('App', () => {
     });
 
     expect(screen.getByDisplayValue(/\[Intro\]/i)).toBeTruthy();
-    expect(screen.getByText(/Cifra pronta com revisao recomendada/i)).toBeTruthy();
+    expect(
+      screen.getByText(/Cifra pronta com revis\u00e3o recomendada/i)
+    ).toBeTruthy();
     expect(window.location.pathname).toBe('/editor');
     expect(window.location.search).toContain('jobId=job-123');
   });
@@ -106,24 +108,22 @@ describe('App', () => {
   it('should keep showing progress when the editor route is opened before the result exists', async () => {
     window.history.replaceState(null, '', '/editor?jobId=job-123');
 
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({
-          data: {
-            jobId: 'job-123',
-            status: 'processing',
-            confidenceState: null,
-            sourceUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
-            failureReason: null,
-            result: null,
-            createdAt: '2026-06-23T00:00:00.000Z',
-            updatedAt: '2026-06-23T00:00:03.000Z',
-            completedAt: null,
-          },
-        }),
-      });
+    const fetchMock = vi.fn().mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({
+        data: {
+          jobId: 'job-123',
+          status: 'processing',
+          confidenceState: null,
+          sourceUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+          failureReason: null,
+          result: null,
+          createdAt: '2026-06-23T00:00:00.000Z',
+          updatedAt: '2026-06-23T00:00:03.000Z',
+          completedAt: null,
+        },
+      }),
+    });
     vi.stubGlobal('fetch', fetchMock);
 
     render(<App />);

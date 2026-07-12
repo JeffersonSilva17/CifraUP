@@ -13,11 +13,11 @@ export type UrlIntakeStatus =
   | 'submitting';
 
 const INVALID_URL_MESSAGE =
-  'Nao foi possivel validar a URL. Use um link de video do YouTube.';
+  'N\u00e3o foi poss\u00edvel validar a URL. Use um link de v\u00eddeo do YouTube.';
 const NETWORK_ERROR_MESSAGE =
-  'Nao foi possivel conectar ao servidor. Tente novamente.';
+  'N\u00e3o foi poss\u00edvel conectar ao servidor. Tente novamente.';
 const JOB_CREATED_MESSAGE =
-  'Geracao iniciada. Acompanhando o andamento do processamento.';
+  'Gera\u00e7\u00e3o iniciada. Acompanhando o andamento do processamento.';
 
 type UseUrlIntakeOptions = {
   onJobCreated?: (job: CreateGenerationJobResponse) => void;

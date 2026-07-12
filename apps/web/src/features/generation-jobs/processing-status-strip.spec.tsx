@@ -15,7 +15,7 @@ describe('ProcessingStatusStrip', () => {
       />
     );
 
-    expect(screen.getByText(/Preparando sua geracao/i)).toBeTruthy();
+    expect(screen.getByText(/Preparando sua gera\u00e7\u00e3o/i)).toBeTruthy();
     expect(screen.getByText(/Job job-1/i)).toBeTruthy();
   });
 

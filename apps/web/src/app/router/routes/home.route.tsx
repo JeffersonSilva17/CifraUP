@@ -6,7 +6,7 @@ import { useRouter } from '../../providers/router-provider';
 
 const TOP_CHORDS = [
   {
-    title: 'Ninguem Explica Deus',
+    title: 'Ninguém Explica Deus',
     subtitle: 'Preto no Branco - revisada por Ana Martins',
   },
   {
@@ -42,13 +42,13 @@ export function HomeRoute() {
         </div>
         <nav className="portal-nav" aria-label="Menu principal">
           <a href="/" onClick={(event) => event.preventDefault()}>
-            Inicio
+            Início
           </a>
           <a href="/" onClick={(event) => event.preventDefault()}>
             Artistas
           </a>
           <a href="/" onClick={(event) => event.preventDefault()}>
-            Generos
+            Gêneros
           </a>
           <a href="/" onClick={(event) => event.preventDefault()}>
             Playlists
@@ -71,10 +71,10 @@ export function HomeRoute() {
         <section className="portal-hero">
           <div className="portal-hero-copy">
             <p className="portal-section-kicker">Portal de cifras com IA</p>
-            <h1>Encontre, gere e refine cifras em um unico fluxo</h1>
+            <h1>Encontre, gere e refine cifras em um único fluxo</h1>
             <p className="hero-copy">
               A home funciona como portal estilo Cifra Club, enquanto o gerador
-              de IA entra como um modulo importante sem monopolizar a tela.
+              de IA entra como um módulo importante sem monopolizar a tela.
             </p>
             <form
               className="portal-search"
@@ -89,7 +89,7 @@ export function HomeRoute() {
                   id="portal-search-input"
                   className="portal-search-input"
                   type="search"
-                  placeholder="Busque por musica, artista ou repertorio"
+                  placeholder="Busque por música, artista ou repertório"
                 />
                 <button className="portal-search-button" type="submit">
                   Explorar
@@ -99,25 +99,25 @@ export function HomeRoute() {
             <div className="portal-hero-pills" aria-label="Atalhos de descoberta">
               <span>Top cifras da semana</span>
               <span>Mais editadas pela comunidade</span>
-              <span>Playlists por nivel</span>
+              <span>Playlists por nível</span>
             </div>
           </div>
 
           <div className="portal-hero-rail">
             <section className="portal-rail-card portal-rail-card-featured">
-              <p className="portal-rail-label">Destaque comunitario</p>
+              <p className="portal-rail-label">Destaque comunitário</p>
               <h2>As cifras mais retrabalhadas ficam mais fortes</h2>
               <p>
-                Mostre quem revisou, quem refinou e quais musicas estao subindo
-                mais rapido no portal.
+                Mostre quem revisou, quem refinou e quais músicas estão
+                subindo mais rápido no portal.
               </p>
             </section>
             <section className="portal-rail-card">
-              <p className="portal-rail-label">Leitura rapida</p>
+              <p className="portal-rail-label">Leitura rápida</p>
               <ul className="portal-bullet-list">
-                <li>Listas publicas para engajamento e descoberta.</li>
-                <li>Editor entra so quando a cifra estiver pronta.</li>
-                <li>Confianca da IA segue visivel durante a revisao.</li>
+                <li>Listas públicas para engajamento e descoberta.</li>
+                <li>O editor entra só quando a cifra estiver pronta.</li>
+                <li>A confiança da IA segue visível durante a revisão.</li>
               </ul>
             </section>
           </div>
@@ -128,10 +128,10 @@ export function HomeRoute() {
             <section className="portal-surface portal-generator-panel">
               <div className="portal-section-header">
                 <p className="portal-section-kicker">Ferramenta principal</p>
-                <h2>Transforme um video do YouTube em cifra editavel</h2>
+                <h2>Transforme um vídeo do YouTube em cifra editável</h2>
                 <p>
-                  Cole a URL da musica e gere uma cifra inicial para revisar e
-                  salvar, sem ocupar toda a home.
+                  Cole a URL da música e gere uma cifra inicial para revisar
+                  e salvar, sem ocupar toda a home.
                 </p>
               </div>
               <UrlIntakeCard onEditorRequested={handleEditorRequested} />
@@ -139,11 +139,12 @@ export function HomeRoute() {
 
             <section className="portal-surface portal-ranking-panel">
               <div className="portal-section-header">
-                <p className="portal-section-kicker">Engajamento publico</p>
+                <p className="portal-section-kicker">Engajamento público</p>
                 <h2>Quem a comunidade mais procura</h2>
                 <p>
-                  Ranking inicial para top musicas, revisoes e edicoes mais
-                  recentes com credito para quem ajudou a melhorar a cifra.
+                  Ranking inicial para top músicas, revisões e
+                  edições mais recentes, com crédito para quem ajudou a
+                  melhorar a cifra.
                 </p>
               </div>
               <div className="portal-ranking-grid">
@@ -175,14 +176,14 @@ export function HomeRoute() {
                       <span className="portal-top-rank">01</span>
                       <div>
                         <strong>Bondade de Deus</strong>
-                        <p>14 ajustes colaborativos nas ultimas 48 horas.</p>
+                        <p>14 ajustes colaborativos nas últimas 48 horas.</p>
                       </div>
                     </li>
                     <li className="portal-top-item">
                       <span className="portal-top-rank">02</span>
                       <div>
                         <strong>Yeshua</strong>
-                        <p>11 revisoes publicas lideradas por Marina Alves.</p>
+                        <p>11 revisões públicas lideradas por Marina Alves.</p>
                       </div>
                     </li>
                     <li className="portal-top-item">
@@ -201,8 +202,8 @@ export function HomeRoute() {
           <aside className="portal-sidebar">
             <section className="portal-surface portal-sidebar-panel">
               <div className="portal-section-header">
-                <p className="portal-section-kicker">Menu rapido</p>
-                <h2>Navegacao estilo portal</h2>
+                <p className="portal-section-kicker">Menu rápido</p>
+                <h2>Navegação estilo portal</h2>
               </div>
               <ul className="portal-link-list">
                 <li>
@@ -212,7 +213,7 @@ export function HomeRoute() {
                 </li>
                 <li>
                   <a href="/" onClick={(event) => event.preventDefault()}>
-                    Cifras por genero
+                    Cifras por gênero
                   </a>
                 </li>
                 <li>
@@ -222,7 +223,7 @@ export function HomeRoute() {
                 </li>
                 <li>
                   <a href="/" onClick={(event) => event.preventDefault()}>
-                    Repertorio para culto
+                    Repertório para culto
                   </a>
                 </li>
                 <li>
@@ -238,25 +239,26 @@ export function HomeRoute() {
                 <p className="portal-section-kicker">Onde o editor entra</p>
                 <h2>Leitura de produto</h2>
                 <p className="portal-sidebar-copy">
-                  A home segue como area de descoberta. Quando o job terminar,
-                  o usuario vai para um editor focado na cifra, com metadados,
-                  estado de confianca e conteudo imediatamente editavel.
+                  A home segue como área de descoberta. Quando o job
+                  terminar, o usuário vai para um editor focado na cifra, com
+                  metadados, estado de confiança e conteúdo imediatamente
+                  editável.
                 </p>
               </div>
               <div className="portal-editor-stack">
                 <div className="portal-editor-card">
-                  <strong>1. Entrada e validacao</strong>
-                  <p>URL valida inicia o job e ativa a faixa de progresso.</p>
+                  <strong>1. Entrada e validação</strong>
+                  <p>Uma URL válida inicia o job e ativa a faixa de progresso.</p>
                 </div>
                 <div className="portal-editor-card">
                   <strong>2. Processamento</strong>
-                  <p>O andamento fica perceptivel sem bloquear a navegacao.</p>
+                  <p>O andamento fica perceptível sem bloquear a navegação.</p>
                 </div>
                 <div className="portal-editor-card">
                   <strong>3. Editor inicial</strong>
                   <p>
-                    A cifra pronta abre em um editor central, ja preparada para
-                    revisao manual.
+                    A cifra pronta abre em um editor central, já preparada
+                    para revisão manual.
                   </p>
                 </div>
               </div>

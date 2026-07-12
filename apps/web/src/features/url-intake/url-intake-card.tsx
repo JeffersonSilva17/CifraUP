@@ -17,10 +17,10 @@ export function UrlIntakeCard({ onEditorRequested }: UrlIntakeCardProps) {
   return (
     <section className="url-intake-card" aria-label="Entrada de URL de origem">
       <p className="url-intake-lead">
-        Cole a URL de um video do YouTube para iniciar a geracao da cifra inicial.
+        Cole a URL de um vídeo do YouTube para iniciar a geração da cifra inicial.
       </p>
       <p className="url-intake-note">
-        Dedilhado e tablatura aparecem apenas quando houver confianca suficiente.
+        Dedilhado e tablatura aparecem apenas quando houver confiança suficiente.
       </p>
       <UrlIntakeBar onJobCreated={startTracking} />
       {jobId && currentStatus ? (

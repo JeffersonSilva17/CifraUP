@@ -13,7 +13,7 @@ describe('UrlIntakeCard', () => {
 
     expect(screen.getByLabelText(/URL do YouTube/i)).toBeTruthy();
     expect(
-      screen.getByText(/Cole a URL de um video do YouTube/i)
+      screen.getByText(/Cole a URL de um v\u00eddeo do YouTube/i)
     ).toBeTruthy();
   });
 
@@ -59,7 +59,7 @@ describe('UrlIntakeCard', () => {
     });
 
     expect(
-      await screen.findByText(/Preparando sua geracao/i)
+      await screen.findByText(/Preparando sua gera\u00e7\u00e3o/i)
     ).toBeTruthy();
     expect(
       screen.getByText(/Job 550e8400-e29b-41d4-a716-446655440000/i)

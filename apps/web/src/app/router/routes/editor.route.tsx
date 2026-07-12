@@ -14,9 +14,9 @@ import { getGenerationJobStatus } from '../../../shared/lib/generation-jobs-api'
 import { useRouter } from '../../providers/router-provider';
 
 const EDITOR_ROUTE_ERROR_MESSAGE =
-  'O resultado nao pode ser carregado agora. Volte para a home e tente novamente.';
+  'O resultado n\u00e3o p\u00f4de ser carregado agora. Volte para a home e tente novamente.';
 const EDITOR_FINALIZING_MESSAGE =
-  'A cifra esta sendo finalizada. Continuaremos acompanhando o job automaticamente.';
+  'A cifra est\u00e1 sendo finalizada. Continuaremos acompanhando o job automaticamente.';
 const EDITOR_POLLING_INTERVAL_MS = 3000;
 
 type EditorRouteState = 'loading' | 'tracking' | 'ready' | 'missing' | 'error';
@@ -73,7 +73,8 @@ export function EditorRoute() {
         if (response.data.status === 'failed') {
           setTrackingStatus('failed');
           setRouteMessage(
-            response.data.failureReason ?? 'A geracao falhou. Voce pode tentar novamente.'
+            response.data.failureReason ??
+              'A gera\u00e7\u00e3o falhou. Voc\u00ea pode tentar novamente.'
           );
           setState('tracking');
           return;
@@ -159,7 +160,7 @@ export function EditorRoute() {
         <h1>
           {state === 'loading'
             ? 'Carregando a cifra inicial'
-            : 'Ainda nao foi possivel abrir a cifra'}
+            : 'Ainda n\u00e3o foi poss\u00edvel abrir a cifra'}
         </h1>
         <p className="hero-copy">
           {state === 'loading'

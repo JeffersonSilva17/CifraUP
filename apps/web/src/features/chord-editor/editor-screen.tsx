@@ -1,11 +1,22 @@
 import { useEffect, useState } from 'react';
 import type { GenerationJobStatusResponse } from '@cifraup/contracts';
 
+import {
+  clearEditorDraft,
+  persistEditorDraft,
+  readEditorDraft,
+} from './editor-session';
 import { ChordSheetEditor } from './chord-sheet-editor';
+import { transposeChordSheet } from './transpose-chord-sheet';
 
 type EditorScreenProps = {
   job: GenerationJobStatusResponse;
   onBack: () => void;
+};
+
+type EditorDraft = {
+  content: string;
+  key: string | null;
 };
 
 function formatConfidenceState(
@@ -13,30 +24,82 @@ function formatConfidenceState(
 ) {
   switch (confidenceState) {
     case 'chordReady':
-      return 'Cifra pronta para edicao';
+      return 'Cifra pronta para edi\u00e7\u00e3o';
     case 'chordReadyWithReview':
-      return 'Cifra pronta com revisao recomendada';
+      return 'Cifra pronta com revis\u00e3o recomendada';
     case 'tabSuggestionUnavailable':
-      return 'Tab sugestiva indisponivel';
+      return 'Tab sugestiva indispon\u00edvel';
     case 'regenerationAvailable':
-      return 'Nova geracao recomendada';
+      return 'Nova gera\u00e7\u00e3o recomendada';
     default:
-      return 'Confianca ainda nao informada';
+      return 'Confian\u00e7a ainda n\u00e3o informada';
   }
 }
 
+function createOriginalDraft(job: GenerationJobStatusResponse): EditorDraft {
+  return {
+    content: job.result?.content ?? '',
+    key: job.result?.metadata.key ?? null,
+  };
+}
+
 export function EditorScreen({ job, onBack }: EditorScreenProps) {
-  const [draftContent, setDraftContent] = useState(job.result?.content ?? '');
+  const originalDraft = createOriginalDraft(job);
+  const [draft, setDraft] = useState<EditorDraft>(() => {
+    const persistedDraft = readEditorDraft(job.jobId);
+    return persistedDraft ?? originalDraft;
+  });
+  const [toneMessage, setToneMessage] = useState<string | null>(null);
 
   useEffect(() => {
-    setDraftContent(job.result?.content ?? '');
-  }, [job.jobId, job.result?.content]);
+    const persistedDraft = readEditorDraft(job.jobId);
+    setDraft(persistedDraft ?? originalDraft);
+    setToneMessage(null);
+  }, [job.jobId, originalDraft.content, originalDraft.key]);
+
+  useEffect(() => {
+    if (!job.result) {
+      return;
+    }
+
+    if (
+      draft.content === originalDraft.content &&
+      draft.key === originalDraft.key
+    ) {
+      clearEditorDraft(job.jobId);
+      return;
+    }
+
+    persistEditorDraft(job.jobId, draft);
+  }, [draft, job.jobId, job.result, originalDraft.content, originalDraft.key]);
 
   if (!job.result) {
     return null;
   }
 
   const { metadata } = job.result;
+  const hasLocalEdits =
+    draft.content !== originalDraft.content || draft.key !== originalDraft.key;
+
+  const handleTranspose = (semitones: number) => {
+    const result = transposeChordSheet(draft.content, draft.key, semitones);
+
+    if (!result.ok) {
+      setToneMessage(result.message);
+      return;
+    }
+
+    setDraft({
+      content: result.content,
+      key: result.key,
+    });
+    setToneMessage(`Tom ajustado para ${result.key}.`);
+  };
+
+  const handleRestoreOriginal = () => {
+    setDraft(originalDraft);
+    setToneMessage(null);
+  };
 
   return (
     <main className="editor-shell">
@@ -45,18 +108,18 @@ export function EditorScreen({ job, onBack }: EditorScreenProps) {
           <header className="editor-surface editor-header">
             <div>
               <p className="portal-section-kicker">Editor da cifra inicial</p>
-              <h1>{metadata.title ?? 'Cifra sem titulo'}</h1>
+              <h1>{metadata.title ?? 'Cifra sem t\u00edtulo'}</h1>
               <p className="hero-copy">
                 {metadata.artist
-                  ? `${metadata.artist} - pronta para revisao manual imediata`
-                  : 'Resultado inicial pronto para revisao manual imediata.'}
+                  ? `${metadata.artist} - pronta para revis\u00e3o manual imediata`
+                  : 'Resultado inicial pronto para revis\u00e3o manual imediata.'}
               </p>
             </div>
-            <div className="editor-confidence-card" aria-label="Estado de confianca">
-              <span className="editor-confidence-label">Confidence state</span>
+            <div className="editor-confidence-card" aria-label="Estado de confian\u00e7a">
+              <span className="editor-confidence-label">N\u00edvel de confian\u00e7a</span>
               <strong>{formatConfidenceState(job.confidenceState)}</strong>
               <p>
-                Jobs com revisao recomendada devem ser lidos com mais cuidado
+                Jobs com revis\u00e3o recomendada devem ser lidos com mais cuidado
                 antes de seguir para salvamento futuro.
               </p>
             </div>
@@ -66,17 +129,22 @@ export function EditorScreen({ job, onBack }: EditorScreenProps) {
             <div className="editor-body-head">
               <div>
                 <p className="portal-section-kicker">Artefato central</p>
-                <h2>Cifra editavel</h2>
+                <h2>Cifra edit\u00e1vel</h2>
+                <p className="hero-copy">
+                  {hasLocalEdits
+                    ? 'Rascunho local ativo: suas edi\u00e7\u00f5es atuais s\u00e3o a fonte tempor\u00e1ria de verdade.'
+                    : 'Voc\u00ea est\u00e1 vendo o conte\u00fado original gerado e j\u00e1 pode come\u00e7ar a revisar.'}
+                </p>
               </div>
               <dl className="editor-metadata">
                 <div>
                   <dt>Tonalidade</dt>
-                  <dd>{metadata.key ?? 'Nao informada'}</dd>
+                  <dd>{draft.key ?? 'N\u00e3o informada'}</dd>
                 </div>
                 <div>
                   <dt>Capotraste</dt>
                   <dd>
-                    {metadata.capo !== null ? `Casa ${metadata.capo}` : 'Nao informado'}
+                    {metadata.capo !== null ? `Casa ${metadata.capo}` : 'N\u00e3o informado'}
                   </dd>
                 </div>
                 <div>
@@ -85,16 +153,51 @@ export function EditorScreen({ job, onBack }: EditorScreenProps) {
                 </div>
               </dl>
             </div>
-            <ChordSheetEditor value={draftContent} onChange={setDraftContent} />
+
+            <section className="editor-tone-panel" aria-label="Ajuste de tom">
+              <div className="editor-tone-copy">
+                <p className="portal-section-kicker">Ajuste de tom</p>
+                <h3>Transposi\u00e7\u00e3o r\u00e1pida</h3>
+                <p>
+                  Ajuste a tonalidade em semitons sem sair do editor e preserve o
+                  texto que voc\u00ea j\u00e1 revisou.
+                </p>
+              </div>
+              <div className="editor-tone-actions">
+                <button
+                  className="portal-action portal-action-secondary"
+                  type="button"
+                  onClick={() => handleTranspose(-1)}
+                >
+                  Descer 1 semitom
+                </button>
+                <button
+                  className="portal-action portal-action-secondary"
+                  type="button"
+                  onClick={() => handleTranspose(1)}
+                >
+                  Subir 1 semitom
+                </button>
+              </div>
+              {toneMessage ? <p className="editor-tone-message">{toneMessage}</p> : null}
+            </section>
+
+            <ChordSheetEditor
+              value={draft.content}
+              onChange={(value) => {
+                setDraft((currentDraft) => ({ ...currentDraft, content: value }));
+                setToneMessage(null);
+              }}
+            />
           </section>
 
           <footer className="editor-surface editor-actions">
             <div className="editor-action-copy">
-              <p className="portal-section-kicker">Acoes locais</p>
-              <h2>Revise antes de salvar no proximo passo</h2>
+              <p className="portal-section-kicker">A\u00e7\u00f5es locais</p>
+              <h2>Revise antes de salvar no pr\u00f3ximo passo</h2>
               <p className="hero-copy">
-                O conteudo abaixo ja esta desacoplado do payload original do job,
-                entao voce pode editar sem perder a referencia inicial.
+                O conte\u00fado abaixo j\u00e1 est\u00e1 desacoplado do payload original do
+                job, ent\u00e3o voc\u00ea pode editar sem perder a refer\u00eancia inicial.
               </p>
             </div>
             <div className="editor-action-row">
@@ -108,7 +211,7 @@ export function EditorScreen({ job, onBack }: EditorScreenProps) {
               <button
                 className="portal-action portal-action-primary"
                 type="button"
-                onClick={() => setDraftContent(job.result?.content ?? '')}
+                onClick={handleRestoreOriginal}
               >
                 Restaurar original
               </button>
@@ -126,7 +229,7 @@ export function EditorScreen({ job, onBack }: EditorScreenProps) {
                 <dd>{job.jobId}</dd>
               </div>
               <div>
-                <dt>Source URL</dt>
+                <dt>URL de origem</dt>
                 <dd>{job.sourceUrl}</dd>
               </div>
               <div>

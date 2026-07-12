@@ -9,11 +9,11 @@ import { ApiClientError } from '../../shared/lib/api-client';
 import { getGenerationJobStatus } from '../../shared/lib/generation-jobs-api';
 
 const POLLING_ERROR_MESSAGE =
-  'Nao foi possivel atualizar o andamento da geracao. Tente novamente.';
+  'Não foi possível atualizar o andamento da geração. Tente novamente.';
 const FAILED_JOB_MESSAGE =
-  'Nao foi possivel concluir a geracao da cifra. Tente novamente.';
+  'Não foi possível concluir a geração da cifra. Tente novamente.';
 const MISSING_RESULT_MESSAGE =
-  'A cifra ainda nao ficou disponivel ao final do processamento. Tente novamente.';
+  'A cifra ainda não ficou disponível ao final do processamento. Tente novamente.';
 const TERMINAL_STATUSES = new Set<GenerationJobStatusDto>([
   'completed',
   'completed_with_review',

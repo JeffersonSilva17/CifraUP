@@ -134,7 +134,9 @@ describe('useGenerationJobPolling', () => {
       await Promise.resolve();
     });
 
-    expect(result.current.errorMessage).toMatch(/Nao foi possivel atualizar/i);
+    expect(result.current.errorMessage).toMatch(
+      /N\u00e3o foi poss\u00edvel atualizar/i
+    );
     expect(result.current.jobId).toBe('550e8400-e29b-41d4-a716-446655440000');
     expect(result.current.isPolling).toBe(false);
 
@@ -316,7 +318,9 @@ describe('useGenerationJobPolling', () => {
     });
 
     expect(result.current.currentStatus).toBe('failed');
-    expect(result.current.errorMessage).toMatch(/ainda nao ficou disponivel/i);
+    expect(result.current.errorMessage).toMatch(
+      /ainda n\u00e3o ficou dispon\u00edvel/i
+    );
     expect(result.current.isPolling).toBe(false);
   });
 });

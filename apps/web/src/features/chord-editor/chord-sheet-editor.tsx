@@ -9,7 +9,7 @@ export function ChordSheetEditor({
 }: ChordSheetEditorProps) {
   return (
     <label className="chord-sheet-editor">
-      <span className="chord-sheet-editor-label">Conteudo da cifra</span>
+      <span className="chord-sheet-editor-label">{'Conte\u00fado da cifra'}</span>
       <textarea
         className="chord-sheet-textarea"
         value={value}
