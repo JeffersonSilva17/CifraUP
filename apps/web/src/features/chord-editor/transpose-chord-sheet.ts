@@ -52,6 +52,7 @@ const NOTE_INDEX: Record<string, number> = {
   Cb: 11,
 };
 
+// MVP contract: transpose only simple chord roots, suffixes and slash chords.
 const CHORD_TOKEN_PATTERN =
   /^([A-G](?:#|b)?)([^/\s]*?)(?:\/([A-G](?:#|b)?))?([)\],.;:!?]*)$/;
 
@@ -138,7 +139,7 @@ export function transposeChordSheet(
     return {
       ok: false,
       message:
-        'Nao foi possivel ajustar o tom porque a tonalidade atual nao esta disponivel.',
+        'Não foi possível ajustar o tom porque a tonalidade atual não está disponível. Seu rascunho foi preservado.',
     };
   }
 
@@ -148,7 +149,7 @@ export function transposeChordSheet(
     return {
       ok: false,
       message:
-        'Nao foi possivel ajustar o tom porque a tonalidade atual nao esta disponivel.',
+        'Não foi possível ajustar o tom porque a tonalidade atual não está disponível. Seu rascunho foi preservado.',
     };
   }
 
@@ -177,7 +178,7 @@ export function transposeChordSheet(
     return {
       ok: false,
       message:
-        'Nao foi possivel transpor a cifra atual. Revise os acordes deste trecho e tente novamente.',
+        'Não foi possível transpor a cifra atual. Revise os acordes deste trecho e tente novamente. Seu rascunho foi preservado.',
     };
   }
 

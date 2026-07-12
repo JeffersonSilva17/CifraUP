@@ -84,22 +84,26 @@ GPT-5 Codex
 
 ### Completion Notes List
 
-- Ajuste de tom por semitom entregue no proprio editor.
-- Transposicao preserva o rascunho local e atualiza a tonalidade exibida.
-- Falhas de transposicao permanecem inline e nao apagam edicoes existentes.
+- Regra local de transposicao por semitom adicionada ao `apps/web/features/chord-editor` com suporte a acordes simples, sufixos e slash chords.
+- O editor agora ajusta a tonalidade e o conteudo no mesmo contexto de revisao, sem misturar rascunho local com estado remoto do job.
+- Falhas de transposicao permanecem inline e preservam o texto ja editado pelo usuario.
+- O rascunho local passou a persistir `content` e `key` por `jobId`, incluindo restauracao completa do original.
+- Validacoes executadas com sucesso: `nx lint web`, `nx test web` e `nx build web`.
+- Cobertura adicional aplicada antes do merge para reversibilidade do transpositor, wraps de semitom e protecao do rascunho local no mesmo `jobId`.
 
 ### File List
 
 - `_bmad-output/implementation-artifacts/2-2-permitir-ajuste-de-tom-sem-quebrar-o-fluxo-de-revisao.md`
 - `_bmad-output/implementation-artifacts/sprint-status.yaml`
-- `apps/web/src/features/chord-editor/editor-screen.tsx`
 - `apps/web/src/features/chord-editor/editor-screen.spec.tsx`
-- `apps/web/src/features/chord-editor/editor-session.ts`
+- `apps/web/src/features/chord-editor/editor-screen.tsx`
 - `apps/web/src/features/chord-editor/editor-session.spec.ts`
-- `apps/web/src/features/chord-editor/transpose-chord-sheet.ts`
+- `apps/web/src/features/chord-editor/editor-session.ts`
 - `apps/web/src/features/chord-editor/transpose-chord-sheet.spec.ts`
+- `apps/web/src/features/chord-editor/transpose-chord-sheet.ts`
 - `apps/web/src/styles.css`
 
 ## Change Log
 
-- 2026-07-09: story 2.2 criada e implementada com transposicao local em semitons, persistencia da tonalidade no rascunho e cobertura de testes do editor.
+- 2026-07-09: story 2.2 criada com contexto e guardrails para implementar ajuste de tom apos o fechamento da 2.1.
+- 2026-07-12: story 2.2 implementada com transposicao local, persistencia de tonalidade no rascunho e cobertura de lint, testes e build.

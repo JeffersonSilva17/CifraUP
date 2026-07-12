@@ -24,19 +24,13 @@ export function persistEditorSession(job: GenerationJobStatusResponse) {
 }
 
 export function readEditorSession(jobId: string): GenerationJobStatusResponse | null {
-  let rawValue: string | null = null;
-
   try {
-    rawValue = window.sessionStorage.getItem(`${JOB_STORAGE_PREFIX}${jobId}`);
-  } catch {
-    return null;
-  }
+    const rawValue = window.sessionStorage.getItem(`${JOB_STORAGE_PREFIX}${jobId}`);
 
-  if (!rawValue) {
-    return null;
-  }
+    if (!rawValue) {
+      return null;
+    }
 
-  try {
     return JSON.parse(rawValue) as GenerationJobStatusResponse;
   } catch {
     return null;
@@ -55,23 +49,26 @@ export function persistEditorDraft(jobId: string, draft: EditorDraftState) {
 }
 
 export function readEditorDraft(jobId: string): EditorDraftState | null {
-  let rawValue: string | null = null;
-
   try {
-    rawValue = window.sessionStorage.getItem(`${DRAFT_STORAGE_PREFIX}${jobId}`);
-  } catch {
-    return null;
-  }
+    const rawValue = window.sessionStorage.getItem(`${DRAFT_STORAGE_PREFIX}${jobId}`);
 
-  if (!rawValue) {
-    return null;
-  }
+    if (!rawValue) {
+      return null;
+    }
 
-  try {
-    const parsed = JSON.parse(rawValue) as {
+    const parsed = JSON.parse(rawValue) as
+      | string
+      | {
       content?: unknown;
       key?: unknown;
-    };
+        };
+
+    if (typeof parsed === 'string') {
+      return {
+        content: parsed,
+        key: null,
+      };
+    }
 
     if (typeof parsed.content !== 'string') {
       return null;

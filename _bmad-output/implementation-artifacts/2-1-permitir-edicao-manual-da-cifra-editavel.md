@@ -1,6 +1,6 @@
 # Story 2.1: Permitir edicao manual da Cifra Editavel
 
-Status: review
+Status: done
 
 ## Story
 
@@ -31,6 +31,11 @@ Para que eu possa corrigir acordes, estrutura e trechos antes de salvar minha ve
   - [x] Cobrir persistencia e limpeza do rascunho local em testes de unidade.
   - [x] Cobrir restauracao do rascunho no editor e o retorno ao original.
   - [x] Rodar `nx test web` e `nx build web`.
+
+### Review Findings
+
+- [x] [Review][Patch] Change set da 2.1 inclui ajuste de tom e transposicao, contrariando o guardrail da propria story que proibe antecipar `transposicao` [apps/web/src/features/chord-editor/editor-screen.tsx:10]
+- [x] [Review][Patch] Story tracking da 2.1 tambem avanca a 2.2 para `review`, contaminando a revisao isolada e quebrando a rastreabilidade por story [\_bmad-output/implementation-artifacts/sprint-status.yaml:56]
 
 ## Dev Notes
 
@@ -114,6 +119,8 @@ GPT-5 Codex
 - O editor agora restaura o rascunho local ao reabrir o mesmo `jobId`.
 - O usuario consegue voltar explicitamente ao conteudo original sem perder o job original armazenado.
 - Regressao do `web` validada com testes unitarios e de interface.
+- ✅ Resolved review finding [patch]: remover antecipacao indevida do ajuste de tom do escopo da 2.1.
+- ✅ Resolved review finding [patch]: restaurar rastreabilidade da 2.2 como story separada pronta para desenvolvimento.
 
 ### File List
 
@@ -128,3 +135,4 @@ GPT-5 Codex
 ## Change Log
 
 - 2026-07-05: story 2.1 criada e implementada com persistencia de rascunho local por `jobId`, restauracao do original e cobertura de regressao do editor.
+- 2026-07-12: code review da 2.1 aplicado; escopo de transposicao removido e story 2.2 devolvida a `ready-for-dev`.

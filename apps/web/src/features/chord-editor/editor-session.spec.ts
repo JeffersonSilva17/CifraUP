@@ -56,6 +56,18 @@ describe('editor-session', () => {
     expect(readEditorSession(baseJob.jobId)).toEqual(baseJob);
   });
 
+  it('should restore legacy string drafts saved before key support existed', () => {
+    window.sessionStorage.setItem(
+      'cifraup.editor-draft.job-123',
+      JSON.stringify('[Verse]\nDm  G  C')
+    );
+
+    expect(readEditorDraft(baseJob.jobId)).toEqual({
+      content: '[Verse]\nDm  G  C',
+      key: null,
+    });
+  });
+
   it('should tolerate unavailable sessionStorage', () => {
     const setItem = vi.fn(() => {
       throw new Error('storage blocked');
