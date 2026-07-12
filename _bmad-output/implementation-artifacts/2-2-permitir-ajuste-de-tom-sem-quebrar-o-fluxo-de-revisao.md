@@ -1,6 +1,6 @@
 # Story 2.2: Permitir ajuste de tom sem quebrar o fluxo de revisao
 
-Status: review
+Status: done
 
 ## Story
 
