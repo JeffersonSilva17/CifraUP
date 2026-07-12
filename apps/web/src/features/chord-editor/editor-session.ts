@@ -3,11 +3,6 @@ import type { GenerationJobStatusResponse } from '@cifraup/contracts';
 const JOB_STORAGE_PREFIX = 'cifraup.editor-job.';
 const DRAFT_STORAGE_PREFIX = 'cifraup.editor-draft.';
 
-export type EditorDraftState = {
-  content: string;
-  key: string | null;
-};
-
 export function persistEditorSession(job: GenerationJobStatusResponse) {
   if (!job.result) {
     return;
@@ -43,18 +38,18 @@ export function readEditorSession(jobId: string): GenerationJobStatusResponse | 
   }
 }
 
-export function persistEditorDraft(jobId: string, draft: EditorDraftState) {
+export function persistEditorDraft(jobId: string, content: string) {
   try {
     window.sessionStorage.setItem(
       `${DRAFT_STORAGE_PREFIX}${jobId}`,
-      JSON.stringify(draft)
+      JSON.stringify(content)
     );
   } catch {
     // Storage can be unavailable in private mode or restricted environments.
   }
 }
 
-export function readEditorDraft(jobId: string): EditorDraftState | null {
+export function readEditorDraft(jobId: string): string | null {
   let rawValue: string | null = null;
 
   try {
@@ -68,19 +63,8 @@ export function readEditorDraft(jobId: string): EditorDraftState | null {
   }
 
   try {
-    const parsed = JSON.parse(rawValue) as {
-      content?: unknown;
-      key?: unknown;
-    };
-
-    if (typeof parsed.content !== 'string') {
-      return null;
-    }
-
-    return {
-      content: parsed.content,
-      key: typeof parsed.key === 'string' ? parsed.key : null,
-    };
+    const parsed = JSON.parse(rawValue) as unknown;
+    return typeof parsed === 'string' ? parsed : null;
   } catch {
     return null;
   }
