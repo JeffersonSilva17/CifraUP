@@ -10,7 +10,7 @@ export default [
         'error',
         {
           enforceBuildableLibDependency: true,
-          allow: [],
+          allow: ['@cifraup/api/app'],
           depConstraints: [
             {
               sourceTag: 'layer:domain',
@@ -39,6 +39,16 @@ export default [
             {
               sourceTag: 'scope:api',
               onlyDependOnLibsWithTags: [
+                'layer:domain',
+                'layer:application',
+                'layer:infrastructure',
+                'layer:contracts',
+              ],
+            },
+            {
+              sourceTag: 'type:e2e',
+              onlyDependOnLibsWithTags: [
+                'scope:api',
                 'layer:domain',
                 'layer:application',
                 'layer:infrastructure',

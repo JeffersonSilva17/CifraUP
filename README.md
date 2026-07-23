@@ -22,6 +22,14 @@ npx nx build web
 npx nx build api
 ```
 
+## CI no GitHub
+
+- Workflow: `.github/workflows/ci.yml`
+- Disparos: `pull_request` para `main`, `push` em `main` e execucao manual
+- Etapas: validacao do Prisma, lint, testes Nx, `api-e2e` e build
+
+Se voce quiser bloquear merge quando algo falhar, ative branch protection na `main` e marque esse workflow como required check no GitHub.
+
 ## Documentacao da API
 
 - OpenAPI/Swagger: `GET /docs`

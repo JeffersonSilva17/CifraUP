@@ -1,14 +1,16 @@
 import type {
-  CreateGenerationJobResponse,
-  GenerationJobStatusDto,
-} from '@cifraup/contracts';
-import type {
+  GenerationJobStatus,
   GenerationJobRepository,
   SongReferenceRepository,
 } from '@cifraup/domain';
 
 import type { GenerationJobProcessingDispatcher } from './generation-pipeline.port';
 import { validateSourceUrlSubmission } from './validate-source-url-submission';
+
+type CreateGenerationJobResult = {
+  jobId: string;
+  status: GenerationJobStatus;
+};
 
 export class GenerationJobPersistenceError extends Error {
   constructor(message = 'Generation job persistence failed') {
@@ -26,7 +28,7 @@ export class CreateGenerationJobUseCase {
     }
   ) {}
 
-  async execute(sourceUrl: unknown): Promise<CreateGenerationJobResponse> {
+  async execute(sourceUrl: unknown): Promise<CreateGenerationJobResult> {
     const normalizedSourceUrl = validateSourceUrlSubmission(sourceUrl);
 
     try {
@@ -42,7 +44,7 @@ export class CreateGenerationJobUseCase {
 
       return {
         jobId: job.id,
-        status: job.status as GenerationJobStatusDto,
+        status: job.status,
       };
     } catch (error) {
       throw new GenerationJobPersistenceError(
