@@ -19,20 +19,105 @@ type EditorDraft = {
   key: string | null;
 };
 
-function formatConfidenceState(
+type ConfidencePanelTone = 'neutral' | 'success' | 'warning';
+
+type ConfidencePanelContent = {
+  badge: string;
+  title: string;
+  summary: string;
+  guidance: string;
+  checklistTitle: string;
+  checklist: string[];
+  reviewCallout: string | null;
+  tone: ConfidencePanelTone;
+};
+
+function getConfidencePanelContent(
   confidenceState: GenerationJobStatusResponse['confidenceState']
-) {
+) : ConfidencePanelContent {
   switch (confidenceState) {
     case 'chordReady':
-      return 'Cifra pronta para edição';
+      return {
+        badge: 'Alta confiança',
+        title: 'Cifra pronta para edição',
+        summary:
+          'A base gerada parece consistente para leitura e ajustes finos no mesmo fluxo.',
+        guidance:
+          'Siga editando normalmente e use este painel apenas como apoio contextual, sem tirar o foco da cifra principal.',
+        checklistTitle: 'Como seguir',
+        checklist: [
+          'Ajuste apenas os trechos que você quiser personalizar.',
+          'Confira tom e capo antes de salvar a sua versão.',
+        ],
+        reviewCallout: null,
+        tone: 'success',
+      };
     case 'chordReadyWithReview':
-      return 'Cifra pronta com revisão recomendada';
+      return {
+        badge: 'Revisão recomendada',
+        title: 'Cifra pronta com revisão recomendada',
+        summary:
+          'A IA entregou uma base tocável, mas alguns trechos podem exigir validação manual antes de virar sua versão final.',
+        guidance:
+          'O fluxo de edição continua liberado; a recomendação é revisar acordes, repetições e nomes de seções com mais atenção.',
+        checklistTitle: 'O que revisar primeiro',
+        checklist: [
+          'Confira acordes que soarem fora da harmonia esperada.',
+          'Valide repetições, refrões e nomes de seções antes de salvar.',
+        ],
+        reviewCallout:
+          'Revisão recomendada: use a cifra como base inicial, mas confira os trechos que parecerem menos confiáveis antes de considerar esta versão definitiva.',
+        tone: 'warning',
+      };
     case 'tabSuggestionUnavailable':
-      return 'Tab sugestiva indisponível';
+      return {
+        badge: 'Apoio parcial',
+        title: 'Tab sugestiva indisponível',
+        summary:
+          'A cifra principal está pronta, mas o sistema não liberou apoio secundário suficiente nesta versão.',
+        guidance:
+          'Continue a revisão da cifra normalmente; a ausência de tablatura não bloqueia a edição nem reduz o valor do material principal.',
+        checklistTitle: 'Como seguir',
+        checklist: [
+          'Use a cifra como artefato principal para revisar e tocar.',
+          'Considere apoio manual externo apenas se a tablatura fizer falta para o seu estudo.',
+        ],
+        reviewCallout: null,
+        tone: 'neutral',
+      };
     case 'regenerationAvailable':
-      return 'Nova geração recomendada';
+      return {
+        badge: 'Confiança baixa',
+        title: 'Nova geração recomendada',
+        summary:
+          'O resultado atual pode servir como rascunho inicial, mas há sinais de que uma nova tentativa pode entregar base melhor.',
+        guidance:
+          'Você ainda pode editar esta cifra agora, porém vale redobrar a revisão manual e considerar nova geração quando essa ação estiver disponível.',
+        checklistTitle: 'Próximos passos',
+        checklist: [
+          'Revise a harmonia com atenção reforçada antes de salvar.',
+          'Use esta versão como ponto de partida, não como resposta final automática.',
+        ],
+        reviewCallout:
+          'Confiança baixa: a edição segue disponível, mas este resultado pede conferência manual mais rigorosa.',
+        tone: 'warning',
+      };
     default:
-      return 'Confiança ainda não informada';
+      return {
+        badge: 'Sem avaliação',
+        title: 'Confiança ainda não informada',
+        summary:
+          'O editor recebeu o conteúdo sem uma leitura explícita de confiança para orientar a revisão.',
+        guidance:
+          'Siga com a revisão manual normal e trate este painel apenas como contexto auxiliar do fluxo.',
+        checklistTitle: 'Como seguir',
+        checklist: [
+          'Revise a cifra pelo conteúdo musical apresentado.',
+          'Use tom, capo e estrutura textual como referências principais.',
+        ],
+        reviewCallout: null,
+        tone: 'neutral',
+      };
   }
 }
 
@@ -45,6 +130,7 @@ function createOriginalDraft(job: GenerationJobStatusResponse): EditorDraft {
 
 export function EditorScreen({ job, onBack }: EditorScreenProps) {
   const originalDraft = createOriginalDraft(job);
+  const confidencePanel = getConfidencePanelContent(job.confidenceState);
   const [draft, setDraft] = useState<EditorDraft>(() => {
     const persistedDraft = readEditorDraft(job.jobId);
     return persistedDraft ?? originalDraft;
@@ -138,6 +224,29 @@ export function EditorScreen({ job, onBack }: EditorScreenProps) {
   return (
     <main className="editor-shell">
       <section className="editor-layout">
+        <section
+          className={`editor-surface editor-side-card editor-confidence-panel editor-confidence-rail editor-confidence-panel-${confidencePanel.tone}`}
+          aria-label="Painel de confiança"
+        >
+          <p className="portal-section-kicker">Leitura da IA</p>
+          <span
+            className={`editor-confidence-badge editor-confidence-badge-${confidencePanel.tone}`}
+          >
+            {confidencePanel.badge}
+          </span>
+          <h2>{confidencePanel.title}</h2>
+          <p>{confidencePanel.summary}</p>
+          <p>{confidencePanel.guidance}</p>
+          <div className="editor-confidence-checklist">
+            <h3>{confidencePanel.checklistTitle}</h3>
+            <ul>
+              {confidencePanel.checklist.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
         <div className="editor-primary">
           <header className="editor-surface editor-header">
             <div>
@@ -147,14 +256,6 @@ export function EditorScreen({ job, onBack }: EditorScreenProps) {
                 {metadata.artist
                   ? `${metadata.artist} - pronta para revisão manual imediata`
                   : 'Resultado inicial pronto para revisão manual imediata.'}
-              </p>
-            </div>
-            <div className="editor-confidence-card" aria-label="Estado de confiança">
-              <span className="editor-confidence-label">Nível de confiança</span>
-              <strong>{formatConfidenceState(job.confidenceState)}</strong>
-              <p>
-                Jobs com revisão recomendada devem ser lidos com mais cuidado
-                antes de seguir para salvamento futuro.
               </p>
             </div>
           </header>
@@ -187,6 +288,18 @@ export function EditorScreen({ job, onBack }: EditorScreenProps) {
                 </div>
               </dl>
             </div>
+
+            {confidencePanel.reviewCallout ? (
+              <section
+                className={`editor-review-callout editor-review-callout-${confidencePanel.tone}`}
+                aria-label="Orientação de revisão"
+              >
+                <span className="editor-review-callout-label">
+                  {confidencePanel.badge}
+                </span>
+                <p>{confidencePanel.reviewCallout}</p>
+              </section>
+            ) : null}
 
             <section className="editor-tone-panel" aria-label="Ajuste de tom">
               <div className="editor-tone-copy">

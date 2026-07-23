@@ -537,6 +537,21 @@ body {
   gap: 24px;
 }
 
+.editor-confidence-rail {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.editor-primary {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+}
+
+.editor-secondary {
+  grid-column: 2;
+  grid-row: 2;
+}
+
 .editor-surface,
 .editor-empty-state {
   border: 1px solid rgba(25, 48, 47, 0.08);
@@ -555,7 +570,6 @@ body {
 
 .editor-header {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(240px, 0.44fr);
   gap: 22px;
 }
 
@@ -572,35 +586,87 @@ body {
   font-size: clamp(2.1rem, 4vw, 3.8rem);
 }
 
-.editor-confidence-card {
-  padding: 20px;
-  border-radius: 22px;
-  background:
-    linear-gradient(180deg, rgba(21, 91, 74, 0.1), rgba(21, 91, 74, 0.04));
+.editor-confidence-panel {
+  gap: 16px;
 }
 
-.editor-confidence-label {
-  display: block;
-  margin-bottom: 8px;
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-  font-size: 0.75rem;
+.editor-confidence-panel-neutral {
+  background:
+    linear-gradient(180deg, rgba(39, 76, 119, 0.08), rgba(39, 76, 119, 0.03)),
+    var(--surface-strong);
+}
+
+.editor-confidence-panel-success {
+  background:
+    linear-gradient(180deg, rgba(21, 91, 74, 0.12), rgba(21, 91, 74, 0.04)),
+    var(--surface-strong);
+}
+
+.editor-confidence-panel-warning {
+  background:
+    linear-gradient(180deg, rgba(181, 107, 33, 0.14), rgba(181, 107, 33, 0.04)),
+    var(--surface-strong);
+}
+
+.editor-confidence-badge,
+.editor-review-callout-label {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 8px 12px;
+  border-radius: 999px;
+  font-size: 0.78rem;
   font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.editor-confidence-badge-neutral {
+  background: rgba(39, 76, 119, 0.12);
+  color: #274c77;
+}
+
+.editor-confidence-badge-success {
+  background: rgba(21, 91, 74, 0.14);
   color: var(--accent-dark);
 }
 
-.editor-confidence-card strong {
-  display: block;
-  margin-bottom: 8px;
-  font-size: 1.15rem;
+.editor-confidence-badge-warning,
+.editor-review-callout-label {
+  background: rgba(181, 107, 33, 0.16);
+  color: #8b4b16;
 }
 
-.editor-confidence-card p,
+.editor-confidence-panel h2 {
+  margin: 0;
+}
+
+.editor-confidence-panel p,
 .editor-action-copy p,
 .editor-empty-state p {
   margin: 0;
   color: var(--text-muted);
   line-height: 1.6;
+}
+
+.editor-confidence-checklist {
+  display: grid;
+  gap: 10px;
+}
+
+.editor-confidence-checklist h3 {
+  margin: 0;
+  font-size: 0.92rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.editor-confidence-checklist ul {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 10px;
+  color: var(--text-muted);
 }
 
 .editor-body {
@@ -680,6 +746,21 @@ body {
 .editor-tone-message {
   font-weight: 700;
   color: var(--accent-dark);
+}
+
+.editor-review-callout {
+  display: grid;
+  gap: 10px;
+  padding: 16px 18px;
+  border-radius: 20px;
+  border: 1px solid rgba(181, 107, 33, 0.18);
+  background: rgba(181, 107, 33, 0.08);
+}
+
+.editor-review-callout p {
+  margin: 0;
+  color: var(--text-default);
+  line-height: 1.6;
 }
 
 .chord-sheet-editor {
@@ -962,6 +1043,13 @@ body {
   .portal-curation-grid,
   .portal-ranking-grid {
     grid-template-columns: 1fr;
+  }
+
+  .editor-confidence-rail,
+  .editor-primary,
+  .editor-secondary {
+    grid-column: auto;
+    grid-row: auto;
   }
 
   .portal-hero-copy h1 {
