@@ -4,9 +4,8 @@ import {
   type NestFastifyApplication,
 } from '@nestjs/platform-fastify';
 import { Test } from '@nestjs/testing';
+import { AppModule } from '@cifraup/api/app';
 import { PrismaService } from '@cifraup/infrastructure';
-
-import { AppModule } from '../../../api/src/app/app.module';
 
 type SongReferenceRecord = {
   id: string;

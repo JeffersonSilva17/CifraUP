@@ -1,8 +1,5 @@
 import type {
-  ConfidenceState,
-  GenerationJobStatusResponse,
-} from '@cifraup/contracts';
-import type {
+  GenerationJobStatus,
   GenerationJobRepository,
   GenerationResultRepository,
   SongReferenceRepository,
@@ -10,6 +7,31 @@ import type {
 
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+type ApplicationConfidenceState =
+  | 'chordReady'
+  | 'chordReadyWithReview'
+  | null;
+
+type GetGenerationJobStatusResult = {
+  jobId: string;
+  status: GenerationJobStatus;
+  confidenceState: ApplicationConfidenceState;
+  sourceUrl: string;
+  failureReason: string | null;
+  result: {
+    content: string;
+    metadata: {
+      title: string | null;
+      artist: string | null;
+      key: string | null;
+      capo: number | null;
+    };
+  } | null;
+  createdAt: string;
+  updatedAt: string;
+  completedAt: string | null;
+};
 
 export class InvalidGenerationJobIdError extends Error {
   constructor(message = 'jobId must be a valid UUID') {
@@ -39,7 +61,7 @@ export class GetGenerationJobStatusUseCase {
     private readonly generationResultRepository: GenerationResultRepository
   ) {}
 
-  async execute(jobId: string): Promise<GenerationJobStatusResponse> {
+  async execute(jobId: string): Promise<GetGenerationJobStatusResult> {
     if (!UUID_PATTERN.test(jobId)) {
       throw new InvalidGenerationJobIdError();
     }
@@ -97,8 +119,8 @@ export class GetGenerationJobStatusUseCase {
 }
 
 function resolveConfidenceState(
-  status: GenerationJobStatusResponse['status']
-): ConfidenceState | null {
+  status: GenerationJobStatus
+): ApplicationConfidenceState {
   if (status === 'completed') {
     return 'chordReady';
   }
