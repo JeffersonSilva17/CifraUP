@@ -67,6 +67,24 @@ describe('EditorScreen', () => {
     ).toBeTruthy();
   });
 
+  it('should expose a secondary confidence panel and keep editing unblocked', () => {
+    render(<EditorScreen job={baseJob} onBack={vi.fn()} />);
+
+    const confidencePanel = screen.getByLabelText(/Painel de confiança/i);
+    const reviewCallout = screen.getByLabelText(/Orientação de revisão/i);
+    const textarea = screen.getByLabelText(/Conteúdo da cifra/i) as HTMLTextAreaElement;
+
+    expect(confidencePanel.textContent).toContain('Revisão recomendada');
+    expect(confidencePanel.textContent).toContain('O que revisar primeiro');
+    expect(reviewCallout.textContent).toContain(
+      'use a cifra como base inicial'
+    );
+    expect(
+      confidencePanel.compareDocumentPosition(textarea) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(textarea.disabled).toBe(false);
+  });
+
   it('should reset the draft when a different job is opened', () => {
     const { rerender } = render(<EditorScreen job={baseJob} onBack={vi.fn()} />);
 
@@ -100,6 +118,24 @@ describe('EditorScreen', () => {
     expect(textarea.value).toBe('[Intro]\nDm  Bb  F  C');
     expect(screen.getByText(/^Dm$/)).toBeTruthy();
     expect(screen.getByText(/Cifra pronta para edição/i)).toBeTruthy();
+  });
+
+  it('should hide the review callout when the confidence state is chordReady', () => {
+    render(
+      <EditorScreen
+        job={{
+          ...baseJob,
+          status: 'completed',
+          confidenceState: 'chordReady',
+        }}
+        onBack={vi.fn()}
+      />
+    );
+
+    const confidencePanel = screen.getByLabelText(/Painel de confiança/i);
+
+    expect(confidencePanel.textContent).toContain('Alta confiança');
+    expect(screen.queryByLabelText(/Orientação de revisão/i)).toBeNull();
   });
 
   it('should restore a persisted local draft for the same job', () => {
